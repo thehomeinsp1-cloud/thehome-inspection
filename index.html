@@ -1976,7 +1976,7 @@ body.light-mode .card.reference-info {
         </button>
         
         <h1>🏠 더홈점검</h1>
-        <p id="appVersionTag">업데이트 2026.11.25</p>
+        <p id="appVersionTag">업데이트 2026.12.03</p>
     </div>
 
     <div class="container">
@@ -2276,6 +2276,25 @@ body.light-mode .card.reference-info {
             
             <!-- 촬영 정보 라벨 (하자번호 + 원경/근경) -->
             <div id="cameraInfoLabel" style="display: none; position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.7); color: #fff; font-size: 14px; font-weight: 700; padding: 6px 14px; border-radius: 8px; z-index: 20; pointer-events: none;"></div>
+            <!-- ✅ 패치 126 (B안 12-03): 근경 촬영 때 보고서 확대 사진 칸(351×256, 꽉 채우기)에 나오는 세로 범위 안내선 -->
+            <div id="nearGuide" style="display: none;"><div style="position: absolute; left: 0; right: 0; box-sizing: border-box; border-top: 3px dashed #ffd400; border-bottom: 3px dashed #ffd400; box-shadow: 0 0 0 2000px rgba(0,0,0,0.45);"><span style="position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 6px; text-align: center; color: #ffd400; font-size: 13px; font-weight: 800; text-shadow: 0 1px 2px #000;">▼ 보고서에 나오는 범위 ▼</span><span style="position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; text-align: center; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000;">하자를 화면 가운데에 두고 찍으세요</span></div></div>
+            <script>
+                window._nearGuide = function (on) {
+                    const g = document.getElementById('nearGuide'), v = document.getElementById('cameraPreview');
+                    if (!g || !v) return;
+                    if (on !== undefined) g._on = !!on;
+                    const vw = v.videoWidth, vh = v.videoHeight;
+                    const vis = vw && vh ? (vw / vh) / (351 / 256) : 1; // 세로 사진이 칸에 남는 비율 (9:16 → 41%)
+                    if (!g._on || vis >= 0.97) { g.style.display = 'none'; return; }
+                    // object-fit: contain 실제 화면 영역 (CSS 줌 확대는 offset 값에 안 잡히고, 찍히는 범위도 화면 그대로)
+                    const W = v.offsetWidth, H = v.offsetHeight, r = vw / vh;
+                    let w = W, h = W / r; if (h > H) { h = H; w = H * r; }
+                    g.style.cssText = 'display:block;position:absolute;pointer-events:none;z-index:15;overflow:hidden;border-radius:12px;left:' + (v.offsetLeft + (W - w) / 2) + 'px;top:' + (v.offsetTop + (H - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px;';
+                    g.firstElementChild.style.top = (1 - vis) / 2 * 100 + '%';
+                    g.firstElementChild.style.height = vis * 100 + '%';
+                };
+                (function () { const re = () => window._nearGuide(), v = document.getElementById('cameraPreview'); if (v) { v.addEventListener('loadedmetadata', re); v.addEventListener('resize', re); } window.addEventListener('resize', re); })();
+            </script>
             <!-- 18: 원경 저장 후 근경 이어서 촬영 안내 (2초 표시) -->
             <div id="nearShotHint" style="display: none; position: absolute; left: 12px; right: 12px; bottom: 12px; text-align: center; z-index: 20; pointer-events: none;"><span style="display: inline-block; background: rgba(20,29,46,0.92); color: #fff; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16);">원경 저장 ✓ 이어서 근경을 찍으세요</span></div>
         </div>
@@ -10469,6 +10488,7 @@ body.light-mode .card.reference-info {
                 }
                 // ==================== 촬영 정보 라벨 업데이트 끝 ====================
                 document.getElementById('cameraModal').classList.add('active');
+                window._nearGuide(!!(currentPhotoTarget && currentPhotoTarget.defectId && (currentPhotoTarget.step === 'close' || currentPhotoTarget.photoType === 'close'))); // 패치 126
                 
                 // 성공 시 메시지 없음
                 
@@ -10678,6 +10698,7 @@ body.light-mode .card.reference-info {
             nearShotReadyAt = 0;
             const nearHint = document.getElementById('nearShotHint');
             if (nearHint) nearHint.style.display = 'none';
+            if (window._nearGuide) window._nearGuide(false); // 패치 126
             if (deferDefectRender) { deferDefectRender = false; renderDefects(); }
         }
 
@@ -11047,6 +11068,7 @@ body.light-mode .card.reference-info {
                     nearLabel.style.display = 'block';
                 }
                 nearShotReadyAt = performance.now();
+                window._nearGuide(true); // 패치 126
                 const nearHint = document.getElementById('nearShotHint');
                 if (nearHint) {
                     nearHint.style.display = 'block';
@@ -16422,7 +16444,7 @@ body.light-mode .card.reference-info {
             const spaces = defect.spaces ? defect.spaces.join(', ') : '-';
             const description = defect.description || '-';
             const isCritical = window.isPriorityDefect(defect); // ✅ 패치 72
-            contentHTML += `<div style="border:1px solid ${isCritical?'#E84848':'#e2e5ea'};border-radius:10px;overflow:hidden;break-inside:avoid;"><div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #eef0f3;background:${isCritical?'rgba(232,72,72,0.07)':'#fff'};"><span style="background:#141d2e;color:#fff;font-weight:800;font-size:12px;padding:4px 11px;border-radius:6px;">#${String(globalIndex).padStart(2,'0')}</span><span style="font-size:13px;font-weight:800;color:#141d2e;">${spaces}</span>${isCritical?`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#E84848;"></span>`:''}<span style="width:1px;height:14px;background:#d5d9df;"></span><span style="font-size:13px;color:${isCritical?'#b3261e':'#111827'};font-weight:${isCritical?'800':'700'};flex:1;">${description}</span>${window.warrantyBadgeHTML(defect, true)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#eef0f3;"><div style="position:relative;height:256px;background:#f4f5f7;">${farPhoto?`<img src="${farPhoto}" style="width:100%;height:100%;object-fit:cover;"/>${_tag('위치 사진')}`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c9ced6;font-size:12px;">사진 없음</div>`}<div style="position:absolute;bottom:10px;left:10px;background:#141d2e;color:white;font-size:11px;padding:3px 10px;border-radius:5px;font-weight:700;">위치 사진</div></div><div style="position:relative;height:256px;background:#f4f5f7;">${closePhoto?`<img src="${closePhoto}" style="width:100%;height:100%;object-fit:cover;"/>${_tag('확대 사진')}`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c9ced6;font-size:12px;">사진 없음</div>`}<div style="position:absolute;bottom:10px;left:10px;background:#E84848;color:white;font-size:11px;padding:3px 10px;border-radius:5px;font-weight:700;">확대 사진</div></div></div></div>`;
+            contentHTML += `<div style="border:1px solid ${isCritical?'#E84848':'#e2e5ea'};border-radius:10px;overflow:hidden;break-inside:avoid;"><div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #eef0f3;background:${isCritical?'rgba(232,72,72,0.07)':'#fff'};"><span style="background:#141d2e;color:#fff;font-weight:800;font-size:12px;padding:4px 11px;border-radius:6px;">#${String(globalIndex).padStart(2,'0')}</span><span style="font-size:13px;font-weight:800;color:#141d2e;">${spaces}</span>${isCritical?`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#E84848;"></span>`:''}<span style="width:1px;height:14px;background:#d5d9df;"></span><span style="font-size:13px;color:${isCritical?'#b3261e':'#111827'};font-weight:${isCritical?'800':'700'};flex:1;">${description}</span>${window.warrantyBadgeHTML(defect, true)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#eef0f3;"><div style="position:relative;height:256px;background:#f4f5f7;">${farPhoto?`<img src="${farPhoto}" style="width:100%;height:100%;object-fit:cover;"/>${_tag('위치 사진')}`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c9ced6;font-size:12px;">사진 없음</div>`}<div style="position:absolute;bottom:10px;left:10px;background:#141d2e;color:white;font-size:11px;padding:3px 10px;border-radius:5px;font-weight:700;">위치 사진</div></div><div style="position:relative;height:256px;background:#f4f5f7;">${closePhoto?`<img src="${closePhoto}" style="width:100%;height:100%;object-fit:cover;" data-focus="center"/>${_tag('확대 사진')}`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#c9ced6;font-size:12px;">사진 없음</div>`}<div style="position:absolute;bottom:10px;left:10px;background:#E84848;color:white;font-size:11px;padding:3px 10px;border-radius:5px;font-weight:700;">확대 사진</div></div></div></div>`;
         }
         return `<div style="width:794px;height:1123px;background:#fff;font-family:'Pretendard','Malgun Gothic',sans-serif;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;"><div style="background:#141d2e;padding:20px 44px;display:flex;justify-content:space-between;align-items:center;"><div style="display:flex;align-items:center;gap:11px;"><div style="width:42px;height:42px;background-color:#fff;border-radius:10px;background-image:url(${window.THEHOME_LOGO});background-size:28px;background-repeat:no-repeat;background-position:center;"></div><div><div style="font-size:9px;letter-spacing:.16em;color:#7c86a0;font-weight:700;">더홈점검 · REPORT</div><div style="font-size:17px;font-weight:800;color:#fff;">하자 상세 리포트 (사진)</div></div></div><div style="font-size:12px;color:#9aa6c2;font-weight:600;">${projectData.apartmentName} ${projectData.dong}동 ${projectData.ho}호</div></div><div style="height:3px;background:#E84848;"></div><div style="flex:1;padding:26px 44px 0;display:flex;flex-direction:column;gap:18px;">${contentHTML}</div><div style="margin-top:auto;padding:14px 44px;border-top:1px solid #e8eaee;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#9aa1ad;font-weight:700;letter-spacing:.05em;"><span>THE HOME INSPECTION</span><span>1668-5322</span></div></div>`;
     }
@@ -17315,7 +17337,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = 'c533ca18ce0c'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = 'bbe932c677b3'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
