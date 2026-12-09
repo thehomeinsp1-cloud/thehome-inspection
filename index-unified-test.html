@@ -17611,7 +17611,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = 'e33e32378505'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = 'ccecda3d46c3'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -17740,15 +17740,42 @@ body.light-mode .card.reference-info {
     var tkey = function (p) { return p.createdAt ? new Date(p.createdAt).getTime() : (p.id || 0); };   // 목록 '오늘 N번'과 같은 기준
     var ymd = function (t) { return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
     var dkey = function (p) { return ymd(p.createdAt ? new Date(p.createdAt) : new Date(p.id || Date.now())); };
-    var findP = function (k) { return all().filter(function (p) { return String(p.id) === k; })[0] || null; };
+    var PS = {};   // ✅ 패치 128: 이번에 그린 세대 (일정 값으로 채운 프로젝트 · 프로젝트 없는 일정 세대)
+    var findP = function (k) { return PS[k] || all().filter(function (p) { return String(p.id) === k; })[0] || null; };
+    var msRows = function (day) {   // 내 일정의 그날 세대 (시간 순서) — 오늘까지만
+        var S = window.__mySched; if (!S || !Array.isArray(S.rows) || day > S.today) return [];
+        var tm = function (t) { var m = /(\d{1,2})\s*[:시]\s*(\d{0,2})/.exec(String(t || '')); if (!m) return 9999; var h = +m[1]; if (h >= 1 && h <= 6) h += 12; return h * 60 + (+m[2] || 0); };
+        return S.rows.filter(function (r) { return r.day === day && r.site && r.dong && r.ho; }).sort(function (a, b) { return tm(a.t) - tm(b.t); });
+    };
+    var msSite = function (s) { return String(s || '').replace(/\s*\(?사후[^()]*\)?\s*/g, ' ').replace(/\s*\(추가\)/g, '').replace(/\s+/g, ' ').trim(); };
+    var msNum = function (s) { return String(s || '').replace(/[^0-9]/g, '').replace(/^0+/, ''); };
+    var msSame = function (a, b) { a = skey(msSite(a)); b = skey(msSite(b)); if (!a || !b) return false; var s = a.length < b.length ? a : b, l = s === a ? b : a; return a === b || (s.length >= 4 && l.indexOf(s) > -1); };
     function days() {   // 최근 7일 중 세대가 있는 날 (최근 날 먼저)
         var m = {}, lim = Date.now() - 7 * 86400000;
         all().forEach(function (p) { if (tkey(p) >= lim) m[dkey(p)] = 1; });
+        var S = window.__mySched; if (S && Array.isArray(S.rows)) S.rows.forEach(function (r) { if (r.day <= S.today && r.day >= ymd(new Date(lim))) m[r.day] = 1; });   // ✅ 패치 128
         return Object.keys(m).sort().reverse();
     }
     function units(day) {   // 그날 세대를 목록 순번(만든 순서)대로, 단지·동·호수가 있는 세대만
         var a = all().filter(function (p) { return dkey(p) === day; }); // ✅ 패치 124: 목록 순서 = 오늘 N번
-        return a.map(function (p, i) { return { p: p, seq: i + 1 }; }).filter(function (u) { return u.p.apartmentName && u.p.dong && u.p.ho; });
+        a = a.filter(function (p) { return p.apartmentName && p.dong && p.ho; });
+        var used = {}, out = [], dr = null, sn = null, mv = 0;
+        msRows(day).forEach(function (r) {   // ✅ 패치 128: 내 일정 세대 (시간 순서) — 폰에 같은 세대 프로젝트가 있으면 그것
+            var mp = all().filter(function (p) { return !used[p.id] && msSame(p.apartmentName, r.site) && msNum(p.dong) === msNum(r.dong) && msNum(p.ho) === msNum(r.ho); })
+                .sort(function (x, y) { return (y.inspectionDate === day) - (x.inspectionDate === day); })[0];
+            var sid = 's:' + day + ':' + skey(msSite(r.site)) + ':' + msNum(r.dong) + ':' + msNum(r.ho), p;
+            if (mp) {
+                used[mp.id] = 1;
+                p = Object.assign({}, mp, { customerName: String(mp.customerName || '').trim() || r.name || '', customerPhone: String(mp.customerPhone || '').trim() || r.phone || '', _t: r.t });
+                dr = dr || load(DK); sn = sn || load(SK);   // 일정으로 적다가 프로젝트를 만들었으면 적던 것을 그 프로젝트로 옮김
+                if (dr[sid] && !dr[mp.id]) { dr[mp.id] = dr[sid]; delete dr[sid]; mv = 1; }
+                if (sn[sid] && !sn[mp.id]) { sn[mp.id] = sn[sid]; delete sn[sid]; mv = 1; }
+            } else p = { id: sid, _s: 1, _t: r.t, apartmentName: msSite(r.site), dong: msNum(r.dong), ho: msNum(r.ho), customerName: r.name || '', customerPhone: r.phone || '', inspectionDate: day, defects: [] };
+            PS[String(p.id)] = p; out.push(p);
+        });
+        if (mv) { save(DK, dr); save(SK, sn); }
+        a.forEach(function (p) { if (!used[p.id]) out.push(p); });   // 일정에 없는 그날 프로젝트는 뒤에 (예전처럼)
+        return out.map(function (p, i) { return { p: p, seq: i + 1 }; });
     }
     var one = function (s) { return String(s == null ? '' : s).trim().replace(/\s*\n\s*/g, ' · '); };   // 여러 줄 → 한 줄
     var skey = function (s) { return String(s == null ? '' : s).replace(/\([^)]*\)/g, '').replace(/[\s·.,_\-]/g, '').toLowerCase(); };   // 서버 sameSite 와 같은 기준
@@ -17821,7 +17848,7 @@ body.light-mode .card.reference-info {
     function unitHtml(u, d, s) {
         var p = u.p, k = esc(String(p.id));
         var head = '<div class="ac-uh"><span class="ac-seq">' + u.seq + '번</span><div class="ac-ut"><b>' + esc(p.dong) + '동 ' + esc(p.ho) + '호</b><small>'
-            + esc(p.apartmentName) + (p.customerName ? ' · ' + esc(p.customerName) : '') + '</small></div>';
+            + (p._t ? '📅 ' + esc(p._t) + ' · ' : '') + esc(p.apartmentName) + (p.customerName ? ' · ' + esc(p.customerName) : '') + '</small></div>';   // ✅ 패치 128: 내 일정 세대는 시간
         if (!d && s) return '<div class="ac-u" data-u="' + k + '">' + head + '<span class="ac-st ok">✓ 보냄 ' + esc(s.at) + '</span></div>'
             + '<div class="ac-msg" style="margin-top:6px;">' + esc(s.txt) + ' <button type="button" class="ac-eye" data-ac="edit" data-k="' + k + '">다시 적기</button></div></div>';
         if (!d) return '<div class="ac-u" data-u="' + k + '">' + head + '<span class="ac-st">안 적음</span></div>' + seg(k, '') + '</div>';
@@ -17891,7 +17918,9 @@ body.light-mode .card.reference-info {
             : !Array.isArray(j.mine) ? { err: '로그인 서버가 아직 예전 코드예요. 대표님이 새 코드를 올리면 볼 수 있어요.' } : { rows: j.mine };
         render();
     }
-    function openP(u) {   // 그 세대 프로젝트 → 📝 프로젝트 탭 → 빈 칸에 커서 (적은 뒤 데이터 탭에서 다시 보내기)
+    function openP(u) {   // ✅ 패치 128: 프로젝트 없는 일정 세대
+        if (u.p._s) { if (typeof showToast === 'function') showToast('예약일정에 고객 정보가 비어 있어요 — 📅 내 일정 ＋ 시작으로 프로젝트를 만들어 적어 주세요', 'error'); return; }
+        // 그 세대 프로젝트 → 📝 프로젝트 탭 → 빈 칸에 커서 (적은 뒤 데이터 탭에서 다시 보내기)
         if (typeof switchProject === 'function') switchProject(u.p.id);
         var b = document.querySelector(".tab[onclick*=\"'project'\"]");
         if (typeof switchTab === 'function') { switchTab('project'); if (b) b.classList.add('active'); }
@@ -17951,6 +17980,9 @@ body.light-mode .card.reference-info {
         if (!box) return;
         render();
         var iv = setInterval(function () { if (window._projectsLoaded) { clearInterval(iv); render(); } }, 700);
+        window.addEventListener('mysched', function () {   // ✅ 패치 128: 내 일정을 받으면 (칸에 적는 중이면 다음에)
+            var ae = document.activeElement; if (!st.busy && !(ae && box.contains(ae) && /INPUT|SELECT/.test(ae.tagName))) render();
+        });
         setTimeout(function () { clearInterval(iv); }, 60000);
         if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { if (!st.open && es.some(function (x) { return x.isIntersecting; })) render(); }).observe(box); // 데이터 탭을 열 때 '오늘 N세대' 새로
         box.addEventListener('click', function (e) {
@@ -18054,7 +18086,7 @@ body.light-mode .card.reference-info {
             var res = await fetch(LOGIN_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store',
                 body: JSON.stringify({ action: 'sched', code: L.code, pin: L.pin, ua: navigator.userAgent }) });
             var j = res.ok ? await res.json() : null;
-            if (j && j.status === 'ok' && j.rows) { st.rows = j.rows; st.today = j.today; st.day = '' /* 열 때마다 오늘(없으면 다음 일정) 먼저 */; var d = new Date(); st.at = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + ' 불러옴'; }
+            if (j && j.status === 'ok' && j.rows) { st.rows = j.rows; st.today = j.today; window.__mySched = { rows: j.rows, today: j.today }; try { window.dispatchEvent(new Event('mysched')); } catch (e) {} /* ✅ 패치 128 */ st.day = '' /* 열 때마다 오늘(없으면 다음 일정) 먼저 */; var d = new Date(); st.at = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + ' 불러옴'; }
             else if (j && j.status === 'ok') st.err = '서버가 아직 새 판이 아니에요. 대표님께 알려 주세요.';
             else if (j && j.status === 'locked') st.err = 'PIN을 여러 번 틀려 10분간 잠겼어요. 잠시 뒤 ↻ 눌러 주세요.';
             else if (j && (j.status === 'invalid' || j.status === 'inactive')) st.err = '🔐 로그인 정보가 맞지 않아요. 앱에 다시 로그인해 주세요.';
