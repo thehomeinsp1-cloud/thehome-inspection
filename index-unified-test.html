@@ -17605,7 +17605,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '6d450f1d09bd'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '77448a5c6e23'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -17733,7 +17733,7 @@ body.light-mode .card.reference-info {
     var all = function () { return typeof projects !== 'undefined' && Array.isArray(projects) ? projects.filter(Boolean) : []; };
     var tkey = function (p) { return p.createdAt ? new Date(p.createdAt).getTime() : (p.id || 0); };   // 목록 '오늘 N번'과 같은 기준
     var ymd = function (t) { return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
-    var dkey = function (p) { return ymd(p.createdAt ? new Date(p.createdAt) : new Date(p.id || Date.now())); };
+    var dkey = function (p) { var d = String(p.inspectionDate || ''); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ymd(p.createdAt ? new Date(p.createdAt) : new Date(p.id || Date.now())); };   // ✅ 패치 128: 점검일 먼저
     var PS = {};   // ✅ 패치 128: 이번에 그린 세대 (일정 값으로 채운 프로젝트 · 프로젝트 없는 일정 세대)
     var findP = function (k) { return PS[k] || all().filter(function (p) { return String(p.id) === k; })[0] || null; };
     var msRows = function (day) {   // 내 일정의 그날 세대 (시간 순서) — 오늘까지만
