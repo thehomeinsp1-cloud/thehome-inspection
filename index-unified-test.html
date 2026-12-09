@@ -17603,7 +17603,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '4c206a51afa5'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = 'a1ed36909883'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -17759,8 +17759,8 @@ body.light-mode .card.reference-info {
         a = a.filter(function (p) { return p.apartmentName && p.dong && p.ho; });
         var used = {}, out = [], dr = null, sn = null, mv = 0;
         msRows(day).forEach(function (r) {   // ✅ 패치 128: 내 일정 세대 (시간 순서) — 폰에 같은 세대 프로젝트가 있으면 그것
-            var mp = all().filter(function (p) { return !used[p.id] && msSame(p.apartmentName, r.site) && msNum(p.dong) === msNum(r.dong) && msNum(p.ho) === msNum(r.ho); })
-                .sort(function (x, y) { return (y.inspectionDate === day) - (x.inspectionDate === day); })[0];
+            if (!msNum(r.dong) || !msNum(r.ho)) return;   // ✅ 패치 131: 동·호가 아직 없는 일정 줄은 계정 목록에서 뺌
+            var mp = all().filter(function (p) { return !used[p.id] && dkey(p) === day && msSame(p.apartmentName, r.site) && msNum(p.dong) === msNum(r.dong) && msNum(p.ho) === msNum(r.ho); })[0];   // ✅ 패치 131: 같은 점검일만 (옛 사전점검 프로젝트가 사후 날에 붙지 않게)
             var sid = 's:' + day + ':' + skey(msSite(r.site)) + ':' + msNum(r.dong) + ':' + msNum(r.ho), p;
             if (mp) {
                 used[mp.id] = 1;
@@ -17879,6 +17879,7 @@ body.light-mode .card.reference-info {
         if (!box) return;
         var dr = load(DK), sent = load(SK), td = ymd(new Date()), ds = days();
         if (!st.day || ds.indexOf(st.day) < 0) st.day = ds.indexOf(td) > -1 ? td : (ds[0] || td);
+        units(st.day); dr = load(DK); sent = load(SK);   // ✅ 패치 131: 일정으로 적던 것을 프로젝트로 옮긴 뒤에 읽음
         var tu = units(td), ts = tu.filter(function (u) { return sent[u.p.id]; }).length;
         var h = '<button type="button" class="btn btn-secondary ac-h" data-ac="toggle"><span style="font-size:22px;">🔑</span><span style="flex:1;"><b style="font-size:15px;">시공사 접수 계정 보내기</b>'
             + '<br><small style="color:var(--text-secondary);">고객에게 받은 하자접수 계정 → 모바일접수대행 시트'
@@ -17903,7 +17904,7 @@ body.light-mode .card.reference-info {
         var left = us.filter(function (u) { return !(dr[u.p.id] && dr[u.p.id].st) && !sent[u.p.id]; });   // 대표님 11-12: 그날 세대를 다 고른 뒤 한 번에 (다른 직원 현장과 안 섞이게)
         h += '<button type="button" class="btn btn-primary ac-send" data-ac="send"' + (st.busy ? ' disabled' : '') + '>'   // ✅ 패치 130: 누를 때 확인 (칸에 적기만 해도 '받음'이라 화면을 다시 안 그림)
             + (st.busy ? '⏳ 보내는 중…' : '📤 ' + (st.day === td ? '오늘 ' : (+st.day.slice(5, 7)) + '/' + (+st.day.slice(8)) + ' ') + '계정 보내기') + '</button>';
-        if (left.length && us.length && !st.busy) h += '<div class="ac-msg">아직 안 고른 세대: ' + left.map(function (u) { return u.seq + '번'; }).join('·') + ' → 그날 세대를 다 고르면 한 번에 보낼 수 있어요 (계정이 아직이면 \'나중에\')</div>';
+        /* ✅ 패치 131: 미리 뜨던 '아직 안 고른 세대' 줄은 뺌 — 보내기를 누를 때 알려 줌 */
         if (st.msg) h += '<div class="ac-msg ' + (st.bad ? 'bad' : 'ok') + '">' + esc(st.msg) + '</div>';
         h += '<div class="ac-msg" style="font-size:11.5px;">· 아이디 ▾ · 비밀번호 ▾ 를 누르면 휴대폰·PIN·생년월일로 바꿔요 · 그날 세대를 다 고른 뒤 한 번에 보내요(계정이 아직이면 \'나중에\')<br>· 보내면 모바일접수대행 시트에 바로 적히고 이 폰의 계정은 지워요 · 일정에 없는 그날 프로젝트도 아래에 같이 나와요</div>';   // ✅ 패치 130
         h += '<div style="text-align:center;margin-top:10px;"><button type="button" class="ac-eye" data-ac="mine">' + (st.mine === 'busy' ? '⏳ 시트에서 읽는 중…' : st.mine ? '시트 확인 닫기' : '📄 모바일접수대행 시트 확인 (오늘 내가 보낸 것)') + '</button></div>';
@@ -17949,6 +17950,7 @@ body.light-mode .card.reference-info {
     async function send() {
         var L = load('dhLoginData');
         if (!L.code || !L.pin || typeof LOGIN_API_URL === 'undefined' || !LOGIN_API_URL) { st.msg = '직원 로그인 정보가 없어요. 앱에 다시 로그인해 주세요.'; st.bad = true; return render(); }
+        units(st.day);   // ✅ 패치 131: 옮기기 먼저
         var dr = load(DK), us = units(st.day).filter(function (u) { return dr[u.p.id] && dr[u.p.id].st; }), miss = [];
         var sentM = load(SK), left = units(st.day).filter(function (u) { return !(dr[u.p.id] && dr[u.p.id].st) && !sentM[u.p.id]; });   // ✅ 패치 130: 단추가 늘 켜져 있어 여기서 확인
         if (left.length) { st.msg = '아직 안 고른 세대: ' + left.map(function (u) { return u.seq + '번'; }).join('·') + ' — 계정이 아직이면 \'나중에\'를 골라 주세요'; st.bad = true; return render(); }
@@ -18002,7 +18004,7 @@ body.light-mode .card.reference-info {
         if (!box) return;
         render();
         var iv = setInterval(function () { if (window._projectsLoaded) { clearInterval(iv); render(); } }, 700);
-        window.__acctShow = function (day) { if (!st.shown) { st.shown = 1; st.msg = ''; loadApps(); } if (!st.dayPicked) st.day = day || ''; render(); };   // ✅ 패치 130: 내 일정 '계정 적기'
+        window.__acctShow = function (day) { var ae = document.activeElement; if (st.shown && ae && box.contains(ae) && /INPUT|SELECT/.test(ae.tagName)) return;   /* ✅ 패치 131: 적는 중이면 그대로 */ if (!st.shown) { st.shown = 1; st.msg = ''; loadApps(); } if (!st.dayPicked) st.day = day || ''; render(); };   // ✅ 패치 130: 내 일정 '계정 적기'
         window.addEventListener('mysched', function () {   // ✅ 패치 128: 내 일정을 받으면 (칸에 적는 중이면 다음에)
             var ae = document.activeElement; if (!st.busy && !(ae && box.contains(ae) && /INPUT|SELECT/.test(ae.tagName))) render();
         });
@@ -18028,7 +18030,7 @@ body.light-mode .card.reference-info {
             if (!k || !f || f === 'la' || f === 'lb') return;
             var dr = load(DK);
             if (f === 'st') return;
-            if (!dr[k]) dr[k] = fresh(k);   // ✅ 패치 130: 칸에 적기 시작 = '받음' (화면은 그대로)
+            if (!dr[k]) { dr[k] = fresh(k); var uu = el.closest('.ac-u'), ss = uu && uu.querySelector('select.ac-sts'), bb = uu && uu.querySelector('.ac-st'); if (ss) ss.value = 'got'; if (bb) { bb.className = 'ac-st am'; bb.textContent = '적는 중'; } }   // ✅ 패치 130·131: 칸에 적기 시작 = '받음' (다시 그리지 않고 상태 칸·표시만 맞춤)
             dr[k][f] = el.value;
             if (f === 'app') dr[k].auto = false;   // 직원이 고쳐 적음 → 그 값 그대로 보냄
             save(DK, dr);
@@ -18065,7 +18067,7 @@ body.light-mode .card.reference-info {
             + [['sched', '📅 일정 보기'], ['acct', '🔑 계정 적기']].map(function (x) { var on = (st.mode || 'sched') === x[0];
                 return '<button type="button" data-ms="mode" data-v="' + x[0] + '" style="border:0;padding:10px 0;font-size:14px;font-weight:800;font-family:inherit;background:' + (on ? '#f59e0b' : 'transparent') + ';color:' + (on ? '#111' : 'var(--text-secondary)') + ';">' + x[1] + '</button>'; }).join('') + '</div>';
         var acBox = document.getElementById('acctSend');
-        if (st.mode === 'acct') { box.innerHTML = h; if (acBox) acBox.hidden = false; if (window.__acctShow) window.__acctShow(st.day && st.day <= st.today ? st.day : ''); return; }
+        if (st.mode === 'acct') { if (st.loading || st.err) h += '<div style="font-size:12.5px;padding:0 2px 8px;color:' + (st.loading ? 'var(--text-secondary)' : '#f59e0b') + ';line-height:1.5;">' + (st.loading ? '⏳ 내 일정 불러오는 중...' : E(st.err) + ' (그동안은 이 폰의 프로젝트만 보여요)') + '</div>';   /* ✅ 패치 131 */ box.innerHTML = h; if (acBox) acBox.hidden = false; if (window.__acctShow) window.__acctShow(st.day && st.day <= st.today ? st.day : ''); return; }
         if (acBox) acBox.hidden = true;
         var msg = function (t) { return '<div style="font-size:13.5px;padding:8px 2px;color:var(--text-secondary);line-height:1.5;">' + t + '</div>'; };
         if (st.loading) h += msg('⏳ 내 일정 불러오는 중...');
@@ -18111,7 +18113,8 @@ body.light-mode .card.reference-info {
     }
     async function load() {
         var L = {}; try { L = JSON.parse(localStorage.getItem('dhLoginData') || '{}') || {}; } catch (e) {}
-        if (!L.code || !L.pin) { st.err = '🔐 로그인하면 내 일정이 보여요.'; render(); return setTimeout(load, 4000); }   // 로그인 끝나면 저절로 (휴대폰 안에서만 확인)
+        st.who = String(L.code || '');   // ✅ 패치 131: 누구 일정인지 기억 (아래 4초 확인이 로그인·로그아웃·다른 직원을 알아챔)
+        if (!L.code || !L.pin) { st.rows = null; window.__mySched = null; try { window.dispatchEvent(new Event('mysched')); } catch (e) {} st.err = '🔐 로그인하면 내 일정이 보여요.'; return render(); }
         st.loading = true; st.err = ''; render();
         try {
             var res = await fetch(LOGIN_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store',
@@ -18142,7 +18145,8 @@ body.light-mode .card.reference-info {
     }
     document.addEventListener('DOMContentLoaded', function () {
         var box = document.getElementById('mySched'); if (!box) return;
-        render(); setTimeout(load, 800); window.__mySchedLoad = load; /* ✅ 패치 128 */   // 로그인 확인이 먼저 끝나게 잠깐 뒤에
+        render(); setTimeout(load, 800); window.__mySchedLoad = load; /* ✅ 패치 128 */
+        setInterval(function () { var c = ''; try { c = String((JSON.parse(localStorage.getItem('dhLoginData') || '{}') || {}).code || ''); } catch (e) {} if (st.who !== undefined && c !== st.who && !st.loading) { st.rows = null; window.__mySched = null; load(); } }, 4000);   // ✅ 패치 131: 휴대폰 안에서만 확인 (서버에 안 물음)   // 로그인 확인이 먼저 끝나게 잠깐 뒤에
         box.addEventListener('click', function (e) {
             var b = e.target.closest && e.target.closest('[data-ms]'); if (!b) return;
             var a = b.getAttribute('data-ms');
