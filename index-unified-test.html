@@ -2255,6 +2255,8 @@ body.light-mode .card.reference-info {
             <!-- 📖 사용 가이드 -->
             <div class="card" style="margin-bottom: 14px;">
                 <button onclick="showTutorial()" class="btn btn-secondary" style="width: 100%; font-size: 15px;">📖 앱 사용 가이드 보기</button>
+                <a href="https://drive.google.com/drive/folders/1gzb0X3u5kq1azfvAbKyxXfHNYVc0uXUl" target="_blank" rel="noopener" class="btn btn-secondary" style="display:block;width:100%;box-sizing:border-box;margin-top:8px;font-size:15px;text-align:center;text-decoration:none;">🎬 교육 영상 보기 (7편)</a><!-- ✅ 패치 135 -->
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px;text-align:center;">회사에 등록된 구글 계정으로 열려요 (안 열리면 대표님께)</div>
             </div>
 
         </div>
@@ -17610,7 +17612,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '9b85d9394bcf'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = 'd0b94beffb85'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -18202,7 +18204,7 @@ function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 
                             + (open ? E(r.name || '이름 없음') + (r.phone ? ' · <a href="tel:' + E(r.phone) + '" style="color:#10b981;font-weight:800;text-decoration:none;white-space:nowrap;">📞 ' + E(window.formatPhoneNumber ? window.formatPhoneNumber(r.phone) : r.phone) + '</a>' : '') : '고객 정보는 ' + dLab(shift(r.day, -2)) + '요일부터') + '</small></span>' + btn + '</div>';
                     }).join('') + '</div>';
             }).join('');
-            h += '<div style="font-size:11.5px;color:var(--text-secondary);line-height:1.55;">· <b>내 이름이 적힌 세대</b>만 2주 뒤까지 보여요 · 고객 연락처는 <b>2일 전</b>부터<br>· <b>＋ 시작</b> = 정보 자동 입력 (<b>오타 확인</b>) · 없는 세대는 ➕ 새 프로젝트<br>· <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:7px;background:#f59e0b;color:#111;">프리미엄</span> = 사전점검 + 앱접수 + 사후점검 고객</div>';   /* ✅ 패치 134 */
+            h += '<div style="font-size:11.5px;color:var(--text-secondary);line-height:1.55;"><span style="word-break:keep-all;">· <b>내 이름이 적힌 세대</b>만 2주 뒤까지 보여요<br>· 고객 연락처는 <b>점검 2일 전</b>부터 보여요<br>· <b>＋ 시작</b> = 정보 자동 입력 (<b>오타 확인</b>)<br>· <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:7px;background:#f59e0b;color:#111;">프리미엄</span> = 사전점검 + 앱접수 + 사후점검 고객</span></div>';   /* ✅ 패치 134 */
         }
         box.innerHTML = h;
         var sel = box.querySelector('[data-ms="day"][data-k="' + st.day + '"]');   // 고른 날짜 칩이 보이게 가로 스크롤
