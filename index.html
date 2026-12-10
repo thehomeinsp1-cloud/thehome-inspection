@@ -1976,7 +1976,7 @@ body.light-mode .card.reference-info {
         </button>
         
         <h1>🏠 더홈점검</h1>
-        <p id="appVersionTag">업데이트 2026.12.09</p>
+        <p id="appVersionTag">업데이트 2026.12.10</p>
     </div>
 
     <div class="container">
@@ -7966,6 +7966,13 @@ body.light-mode .card.reference-info {
             });
 
             window.admOpen = () => start(false);
+            window.admIsAdmin = () => isAdmin; // ✅ 패치 132
+            window.admSchedTabs = async () => { // ✅ 패치 132: 예약일정 탭 화면 값 전체 (대표님 구글 계정으로만 읽힘) → 내 일정 '이 날 전체 일정 보기'
+                if (!isAdmin) return null;
+                const ts = ((await api('?fields=sheets.properties.title')).sheets || []).map(s => s.properties.title).filter(t => /^예약일정_\d{4}$/.test(t)).sort(), out = [];
+                for (const t of ts) out.push({ year: +t.slice(-4), V: (await api('/values/' + rq("'" + t + "'"))).values || [] });
+                return out;
+            };
             window.admSyncTab = async function() {
                 let ok = false;
                 try {
@@ -7979,7 +7986,7 @@ body.light-mode .card.reference-info {
                 const em2 = accessToken && currentUser && currentUser.email || '';
                 if (!em2 || em2 !== sd.email) { sd.data = null; sd.err = ''; }
                 if (sd.open && accessToken && !sd.data && !sd.loading) sdLoad(); else sdRender();
-                isAdmin = ok;
+                isAdmin = ok; try { document.dispatchEvent(new Event('admchange')); } catch (e) {} // ✅ 패치 132
                 const btn = document.getElementById('adminTabBtn'), sec = document.getElementById('admin');
                 if (btn) btn.style.display = ok ? '' : 'none';
                 if (!ok) {
@@ -17329,7 +17336,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = 'bc7802673daf'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = 'c276cfa691da'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -17785,6 +17792,85 @@ body.light-mode .card.reference-info {
     var nz = function (s) { return String(s || '').replace(/\s+/g, ''); };
     var shift = function (k, n) { var d = new Date(k + 'T00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var found = function (r) { return projects.find(function (p) { return nz(site(p.apartmentName)) === nz(site(r.site)) && num(p.dong, '동') === num(r.dong, '동') && num(p.ho, '호') === num(r.ho, '호') && p.inspectionDate === r.day; }); };
+    // ✅ 패치 132: 관리자 '이 날 전체 일정 보기' — 아래 두 줄은 로그인 서버(login-server/Code.gs, 판 2026-12-10-gap)와 같은 코드
+    var SV = (function () {
+const nm_ = s => String(s == null ? '' : s).replace(/\s+/g, '');
+function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 시간 줄(고객 칸 빈 줄·취소·연기)을 거기에 담음
+  const h1 = (V[0] || []).map(nm_), h2 = (V[1] || []).map(nm_), ix = n => h1.indexOf(n);
+  const C = { site: ix('현장명'), day: ix('일'), time: ix('시간'), dong: ix('동'), ho: ix('호수'), name: ix('이름'), phone: ix('연락처'), stat: ix('상태'),
+    boss: ix('소장'), mgr: ix('매니저'), team: ix('팀'), py: h1.findIndex(x => /^타입|^평형?$/.test(x)) };
+  if (['site', 'day', 'dong', 'ho', 'name', 'phone'].some(k => C[k] < 0)) return [];
+  const p2 = n => ('0' + n).slice(-2), out = [];
+  let late = false, last = null;
+  for (let i = (h2.indexOf('숨고') >= 0 || h2.indexOf('계좌') >= 0) ? 2 : 1; i < V.length; i++) {   // 관리자 탭과 같은 읽기 (2줄 머리글이면 3번째 줄부터)
+    const g = k => C[k] >= 0 ? String(V[i][C[k]] == null ? '' : V[i][C[k]]).trim() : '';
+    let site = g('site').replace(/\s+/g, ' ');
+    const unit = !!(g('name') || g('phone') || g('dong') || g('ho'));
+    const m = /(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일/.exec(g('day')), iso = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(g('day'));
+    let date = '';
+    if (m) { const mo = +m[2]; if (mo >= 11 && site && unit) late = true; date = (m[1] ? +m[1] : (late && mo <= 6 ? tabYear + 1 : tabYear)) + '-' + p2(mo) + '-' + p2(+m[3]); }
+    else if (iso) date = iso[1] + '-' + p2(+iso[2]) + '-' + p2(+iso[3]);
+    if (!site && (g('dong') || g('ho')) && last) { site = last.site; date = date || last.date; }
+    if (!site) { last = null; continue; }
+    // 팀 이어쓰기 (관리자 탭 패치 113과 같은 규칙): 같은 현장·날짜의 이어지는 줄은 소장·매니저를 비워 둠 → 바로 위 줄 것을 물려받음
+    let boss = g('boss'), mgr = g('mgr'), team = g('team');
+    // (12-09 검수) 윗줄에 '팀'이 적혀 있을 때만 물려받음 — 팀 없이 세대마다 소장을 따로 적는 현장(사후점검 등)은 빈칸 = 아직 안 정함. 팀은 '2'·'2팀' 같은 팀으로 봄
+    const tn = x => nm_(x).replace(/팀$/, '');
+    if (!boss && !mgr && last && last.team && nm_(last.site) === nm_(site) && last.date && last.date === date && (!team || tn(team) === tn(last.team))) { boss = last.boss; mgr = last.mgr; team = team || last.team; }
+    else if (!team && last && last.team && nm_(last.site) === nm_(site) && last.date === date && nm_(boss) === nm_(last.boss) && nm_(mgr) === nm_(last.mgr)) team = last.team;   // (12-10) 팀 묶음에서 소장·매니저를 줄마다 다시 적은 경우 → 팀을 이어감 (그 아래 빈칸 줄도 물려받게)
+    last = { site: site, date: date, boss: boss, mgr: mgr, team: team };
+    if (!unit || !date || /취소|연기/.test(g('stat'))) {
+      if (gaps && date && g('time')) gaps.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: '', ho: '', name: '', boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20) });
+      continue;
+    }
+    out.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: g('dong').slice(0, 20), ho: g('ho').slice(0, 20),
+      name: g('name').split('\n')[0].trim().slice(0, 30), phone: (g('phone').match(/0\d{1,3}[\s.)-]*\d{3,4}[\s.-]*\d{4}/) || [''])[0].replace(/\D/g, ''),
+      boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20), py: g('py').slice(0, 10) });
+  }
+  return out;
+}
+        return { plan: bookPlan_ };
+    })(), SV_VER = '2026-12-10-gap';
+    var lk = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    function pvRows() {   // 직원 폰과 같은 기간(지난 5일~앞으로 13일) · 같은 고객 정보 공개 규칙(점검 2일 전부터)
+        var t = st.today || lk(), from = shift(t, -5), to = shift(t, 13), open = shift(t, 2);
+        var w = function (a, gap) { return (a || []).filter(function (r) { return r.day >= from && r.day <= to; }).map(function (r) {
+            var x = { day: r.day, t: r.t, site: r.site, team: r.team, dong: r.dong, ho: r.ho, py: r.py, boss: r.boss, mgr: r.mgr };
+            if (!gap && r.day <= open) { x.name = r.name; x.phone = r.phone; }
+            return x; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); };
+        st.rows = w(st.pvAll, 0); st.gaps = w(st.pvGaps, 1);
+    }
+    function pvSet(on) {   // 고른 날짜(st.day)는 그대로 둠 → 보던 날의 전체 일정이 바로 나옴
+        var m = st.mine || [];
+        if (on && !st.pv) st.mine = [st.rows, st.gaps, st.err];
+        if (!on && st.pv) { st.rows = m[0] || null; st.gaps = m[1] || []; st.err = m[2] || ''; }
+        if (on) { if (!st.today) st.today = lk(); pvRows(); st.err = ''; }
+        st.pv = on ? 1 : 0;
+    }
+    async function pvLoad(force) {
+        if (st.pvBusy) return;
+        st.pvBusy = true; st.pvErr = ''; render();
+        try {
+            if (!st.pvAll || force) {
+                var T = window.admSchedTabs ? await window.admSchedTabs() : null;
+                if (!T) throw new Error('adm');
+                var G = []; st.pvAll = T.reduce(function (a, t) { return a.concat(SV.plan(t.V, t.year, G)); }, []); st.pvGaps = G;
+            }
+            pvSet(1);
+        } catch (e) { st.pvErr = e && e.message === 'adm' ? '관리자 구글 로그인이 풀렸어요. 다시 로그인해 주세요.' : '예약일정 시트를 읽지 못했어요. 인터넷·구글 로그인을 확인하고 다시 눌러 주세요.'; }
+        st.pvBusy = false; render();
+    }
+    function pvBar() {
+        if (!(window.admIsAdmin && window.admIsAdmin())) return '';
+        var er = st.pvErr ? '<div style="color:#f59e0b;font-weight:700;margin-top:4px;">' + E(st.pvErr) + '</div>' : '';
+        if (st.pvBusy) return '<div style="margin-bottom:10px;font-size:13px;color:var(--text-secondary);">⏳ 예약일정 시트 읽는 중...</div>';
+        if (!st.pv) return '<div style="margin-bottom:10px;font-size:13px;"><button type="button" data-ms="pvopen" style="width:100%;border:1px dashed #f59e0b;background:transparent;color:#f59e0b;border-radius:11px;padding:9px 0;font-size:13.5px;font-weight:800;font-family:inherit;">👀 이 날 전체 일정 보기 (관리자만 보여요)</button>' + er + '</div>';
+        return '<div style="margin-bottom:10px;font-size:12.5px;line-height:1.55;border:1px dashed #f59e0b;border-radius:11px;padding:8px 10px;">'
+            + '<div style="display:flex;align-items:center;gap:8px;"><b style="flex:1;font-size:13.5px;color:#f59e0b;">👀 전체 일정 보는 중</b>'
+            + '<button type="button" data-ms="pvoff" style="flex:none;border:1px solid var(--border);background:transparent;color:inherit;border-radius:9px;padding:7px 11px;font-size:13px;font-weight:800;font-family:inherit;">내 일정으로</button></div>'
+            + '<div style="color:var(--text-secondary);margin-top:5px;">날짜를 누르면 그날 <b>모든 팀</b> 일정이 직원 폰에 보이는 모양 그대로 나와요 (동료 전화번호만 빠져요).'
+            + (st.v && st.v !== SV_VER ? '<br><span style="color:#f59e0b;">⚠ 서버 판이 달라, 일부는 직원 화면과 다를 수 있어요.</span>' : '') + '</div>' + er + '</div>';
+    }
     function render() {
         var box = document.getElementById('mySched'); if (!box) return;
         var h = '<h2 style="color:var(--primary);margin-bottom:10px;display:flex;align-items:center;gap:8px;">📅 내 일정<span style="flex:1;"></span>'
@@ -17795,6 +17881,7 @@ body.light-mode .card.reference-info {
         var acBox = document.getElementById('acctSend');
         if (st.mode === 'acct') { if (st.loading || st.err) h += '<div style="font-size:12.5px;padding:0 2px 8px;color:' + (st.loading ? 'var(--text-secondary)' : '#f59e0b') + ';line-height:1.5;">' + (st.loading ? '⏳ 내 일정 불러오는 중...' : E(st.err) + ' (그동안은 이 폰의 프로젝트만 보여요)') + '</div>';   /* ✅ 패치 131 */ box.innerHTML = h; if (acBox) acBox.hidden = false; if (window.__acctShow) window.__acctShow(st.day && st.day <= st.today ? st.day : ''); return; }
         if (acBox) acBox.hidden = true;
+        h += pvBar();   // ✅ 패치 132
         var msg = function (t) { return '<div style="font-size:13.5px;padding:8px 2px;color:var(--text-secondary);line-height:1.5;">' + t + '</div>'; };
         if (st.loading) h += msg('⏳ 내 일정 불러오는 중...');
         else if (st.err) h += msg('<span style="color:#f59e0b;font-weight:700;">' + E(st.err) + '</span>');
@@ -17811,16 +17898,25 @@ body.light-mode .card.reference-info {
                     + (now ? '<b style="color:' + (on ? '#fff' : '#f59e0b') + ';">오늘</b> ' : '') + '<span style="' + (dc ? 'color:' + dc + ';' : '') + '">' + dLab(k) + '</span><br><b style="font-size:13.5px;">' + cnt[k] + '세대</b></button>';
             }).join('') + '</div>';
             var list = st.rows.filter(function (r) { return r.day === st.day; }).sort(function (a, b) { return tMin(a.t) - tMin(b.t); }), grp = [];
-            list.forEach(function (r) { var g = grp.find(function (x) { return x.k === r.site; }); if (!g) grp.push(g = { k: r.site, r: r, u: [] }); g.u.push(r); if (!g.team) g.team = r.team; });   // 같은 단지는 한 묶음 (팀 칸은 첫 줄에만 적혀 있어서 팀으로 나누면 갈라짐)
+            var gk = function (r) { return st.pv ? nz(r.site) + '|' + nz(r.boss || r.mgr) : r.site; };   // ✅ 패치 132: 전체 보기는 단지+소장(팀)마다 한 묶음
+            list.forEach(function (r) { var k = gk(r), g = grp.find(function (x) { return x.k === k; }); if (!g) grp.push(g = { k: k, r: r, u: [] }); g.u.push(r); if (!g.team) g.team = r.team; if (!g.mgr) g.mgr = r.mgr; });
+            (st.gaps || []).forEach(function (r) {   // ✅ 패치 132: 비어 있는 시간 그대로 (대표님 12-10) — 예약이 있는 묶음에만, 같은 시간에 예약이 있으면 뺌
+                if (r.day !== st.day) return;
+                var k = gk(r), g = grp.find(function (x) { return x.k === k; });
+                if (g && !g.u.some(function (u) { return tMin(u.t) === tMin(r.t); })) g.u.push({ gap: 1, t: r.t });
+            });
+            grp.forEach(function (g) { g.u.sort(function (a, b) { return tMin(a.t) - tMin(b.t); }); });   // 같은 단지는 한 묶음 (팀 칸은 첫 줄에만 적혀 있어서 팀으로 나누면 갈라짐)
             h += grp.map(function (g) {
                 var r0 = g.r, aft = /사후/.test(r0.site);
                 return '<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">'
-                    + '<div style="font-weight:800;font-size:15px;">' + E(site(r0.site)) + ' <span style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;vertical-align:2px;background:' + (r0.role === '소장' ? '#7c2d12;color:#fed7aa' : '#1e3a8a;color:#bfdbfe') + ';">' + E(r0.role) + '</span></div>'
+                    + '<div style="font-weight:800;font-size:15px;">' + E(site(r0.site)) + ' <span ' + (st.pv ? 'hidden ' : '') + 'style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;vertical-align:2px;background:' + (r0.role === '소장' ? '#7c2d12;color:#fed7aa' : '#1e3a8a;color:#bfdbfe') + ';">' + E(r0.role) + '</span></div>'
                     + '<div style="font-size:12px;color:var(--text-secondary);margin:2px 0 6px;">' + [g.team, aft ? '사후점검' : '사전점검'].filter(Boolean).map(E).join(' · ') + '</div>'
                     + ((r0.mates || []).length ? '<div style="font-size:13px;margin:-2px 0 6px;line-height:1.7;">👥 ' + (r0.role === '소장' ? '매니저' : '소장') + ': ' + r0.mates.map(function (m) {   // 같이 가는 소장·매니저 연락처 (대표님 12-09)
                         return '<b>' + E(m.n) + '</b>' + (m.p ? ' <a href="tel:' + E(m.p) + '" style="color:#10b981;font-weight:800;text-decoration:none;white-space:nowrap;">📞 ' + E(window.formatPhoneNumber ? window.formatPhoneNumber(m.p) : m.p) + '</a>' : '');
                     }).join(' · ') + '</div>' : (r0.with ? '<div style="font-size:13px;margin:-2px 0 6px;">👥 ' + (r0.role === '소장' ? '매니저' : '소장') + ': ' + E(r0.with) + '</div>' : ''))
+                    + (st.pv ? '<div style="font-size:13px;margin:-2px 0 6px;line-height:1.7;">👥 ' + (r0.boss || g.mgr ? '소장: <b>' + E(r0.boss || '없음') + '</b> · 매니저: <b>' + E(g.mgr || '없음') + '</b>' : '<b style="color:#f59e0b;">⚠ 소장·매니저가 안 적혀 있어요</b>') + '</div>' : '')   // ✅ 패치 132
                     + g.u.map(function (r) {
+                        if (r.gap) return '<div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:7px 0;opacity:.6;"><span style="flex:none;width:46px;font-weight:800;font-size:13.5px;color:var(--text-secondary);">' + E(r.t) + '</span><span style="flex:1;font-size:13px;color:var(--text-secondary);">예약 없음</span></div>';   // ✅ 패치 132
                         var p = found(r), i = st.rows.indexOf(r), open = 'name' in r;
                         var btn = p ? '<button type="button" data-ms="go" data-i="' + i + '" style="flex:none;border:none;background:transparent;color:#10b981;font-weight:800;font-size:13px;font-family:inherit;padding:8px 2px;">✓ 열기</button>'
                             : open ? '<button type="button" data-ms="go" data-i="' + i + '" style="flex:none;border:none;border-radius:10px;background:#10b981;color:#fff;font-weight:800;font-size:13px;font-family:inherit;padding:9px 11px;">＋ 시작</button>' : '';
@@ -17839,6 +17935,7 @@ body.light-mode .card.reference-info {
     }
     async function load() {
         var L = {}; try { L = JSON.parse(localStorage.getItem('dhLoginData') || '{}') || {}; } catch (e) {}
+        if (st.pv) pvSet(0); st.mine = null;   // ✅ 패치 132
         st.who = String(L.code || '');   // ✅ 패치 131: 누구 일정인지 기억 (아래 4초 확인이 로그인·로그아웃·다른 직원을 알아챔)
         if (!L.code || !L.pin) { st.rows = null; window.__mySched = null; try { window.dispatchEvent(new Event('mysched')); } catch (e) {} st.err = '🔐 로그인하면 내 일정이 보여요.'; return render(); }
         st.loading = true; st.err = ''; render();
@@ -17846,7 +17943,7 @@ body.light-mode .card.reference-info {
             var res = await fetch(LOGIN_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store',
                 body: JSON.stringify({ action: 'sched', code: L.code, pin: L.pin, ua: navigator.userAgent }) });
             var j = res.ok ? await res.json() : null;
-            if (j && j.status === 'ok' && j.rows) { st.rows = j.rows; st.today = j.today; window.__mySched = { rows: j.rows, today: j.today, at: Date.now() }; try { window.dispatchEvent(new Event('mysched')); } catch (e) {} /* ✅ 패치 128 */ st.day = '' /* 열 때마다 오늘(없으면 다음 일정) 먼저 */; var d = new Date(); st.at = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + ' 불러옴'; }
+            if (j && j.status === 'ok' && j.rows) { st.v = j.v || ''; st.gaps = j.gaps || []; /* ✅ 패치 132 */ st.rows = j.rows; st.today = j.today; window.__mySched = { rows: j.rows, today: j.today, at: Date.now() }; try { window.dispatchEvent(new Event('mysched')); } catch (e) {} /* ✅ 패치 128 */ st.day = '' /* 열 때마다 오늘(없으면 다음 일정) 먼저 */; var d = new Date(); st.at = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + ' 불러옴'; }
             else if (j && j.status === 'ok') st.err = '서버가 아직 새 판이 아니에요. 대표님께 알려 주세요.';
             else if (j && j.status === 'locked') st.err = 'PIN을 여러 번 틀려 10분간 잠겼어요. 잠시 뒤 ↻ 눌러 주세요.';
             else if (j && (j.status === 'invalid' || j.status === 'inactive')) st.err = '🔐 로그인 정보가 맞지 않아요. 앱에 다시 로그인해 주세요.';
@@ -17873,10 +17970,18 @@ body.light-mode .card.reference-info {
         var box = document.getElementById('mySched'); if (!box) return;
         render(); setTimeout(load, 800); window.__mySchedLoad = load; /* ✅ 패치 128 */
         setInterval(function () { var c = ''; try { c = String((JSON.parse(localStorage.getItem('dhLoginData') || '{}') || {}).code || ''); } catch (e) {} if (st.who !== undefined && c !== st.who && !st.loading) { st.rows = null; window.__mySched = null; load(); } }, 4000);   // ✅ 패치 131: 휴대폰 안에서만 확인 (서버에 안 물음)   // 로그인 확인이 먼저 끝나게 잠깐 뒤에
+        document.addEventListener('admchange', function () {   // ✅ 패치 132
+            var on = !!(window.admIsAdmin && window.admIsAdmin()); if (on === !!st.adm) return;
+            st.adm = on; if (!on) { pvSet(0); st.pvAll = st.pvGaps = null; st.pvErr = ''; }   // 관리자 로그아웃 → 읽어 둔 시트 값 지움
+            if (st.mode !== 'acct') render();
+        });
         box.addEventListener('click', function (e) {
             var b = e.target.closest && e.target.closest('[data-ms]'); if (!b) return;
             var a = b.getAttribute('data-ms');
-            if (a === 'reload') load();
+            if (a === 'reload') { if (st.pv) pvLoad(true); else load(); }   // ✅ 패치 132: 전체 보기 중이면 시트를 다시 읽음
+            else if (a === 'pvopen') pvLoad();
+            else if (a === 'pvoff') { pvSet(0); render(); }
+            else if (a === 'go' && st.pv) showToast("전체 보기에서는 시작할 수 없어요. '내 일정으로'를 누른 뒤 시작해 주세요.");
             else if (a === 'day') { st.day = b.getAttribute('data-k'); render(); }
             else if (a === 'mode') { st.mode = b.getAttribute('data-v'); render(); }   // ✅ 패치 130
             else if (a === 'go') { var r = st.rows[+b.getAttribute('data-i')]; if (r) go(r).catch(function (er) { console.warn('내 일정 시작 실패', er); showToast('시작하지 못했어요. 다시 눌러 주세요.', 'error'); }); }
