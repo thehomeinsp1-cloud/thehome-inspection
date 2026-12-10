@@ -17610,7 +17610,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '4e52a004c399'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '4c8fe97ee4bb'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -18066,13 +18066,14 @@ body.light-mode .card.reference-info {
     var nz = function (s) { return String(s || '').replace(/\s+/g, ''); };
     var shift = function (k, n) { var d = new Date(k + 'T00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var found = function (r) { return projects.find(function (p) { return nz(site(p.apartmentName)) === nz(site(r.site)) && num(p.dong, '동') === num(r.dong, '동') && num(p.ho, '호') === num(r.ho, '호') && p.inspectionDate === r.day; }); };
-    // ✅ 패치 132: 관리자 '이 날 전체 일정 보기' — 아래 두 줄은 로그인 서버(login-server/Code.gs, 판 2026-12-10-gap)와 같은 코드
+    // ✅ 패치 132: 관리자 '이 날 전체 일정 보기' — 아래 두 줄은 로그인 서버(login-server/Code.gs, 판 2026-12-10-edu)와 같은 코드
     var SV = (function () {
 const nm_ = s => String(s == null ? '' : s).replace(/\s+/g, '');
 function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 시간 줄(고객 칸 빈 줄·취소·연기)을 거기에 담음
   const h1 = (V[0] || []).map(nm_), h2 = (V[1] || []).map(nm_), ix = n => h1.indexOf(n);
   const C = { site: ix('현장명'), day: ix('일'), time: ix('시간'), dong: ix('동'), ho: ix('호수'), name: ix('이름'), phone: ix('연락처'), stat: ix('상태'),
-    boss: ix('소장'), mgr: ix('매니저'), team: ix('팀'), py: h1.findIndex(x => /^타입|^평형?$/.test(x)) };
+    boss: ix('소장'), mgr: ix('매니저'), team: ix('팀'), edu: ix('교육'), pkg: ix('사후점검패키지'),   // (12-10) 교육(체험)자 · 프리미엄(사후점검 패키지 체크)
+    py: h1.findIndex(x => /^타입|^평형?$/.test(x)) };
   if (['site', 'day', 'dong', 'ho', 'name', 'phone'].some(k => C[k] < 0)) return [];
   const p2 = n => ('0' + n).slice(-2), out = [];
   let late = false, last = null;
@@ -18087,29 +18088,29 @@ function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 
     if (!site && (g('dong') || g('ho')) && last) { site = last.site; date = date || last.date; }
     if (!site) { last = null; continue; }
     // 팀 이어쓰기 (관리자 탭 패치 113과 같은 규칙): 같은 현장·날짜의 이어지는 줄은 소장·매니저를 비워 둠 → 바로 위 줄 것을 물려받음
-    let boss = g('boss'), mgr = g('mgr'), team = g('team');
+    let boss = g('boss'), mgr = g('mgr'), team = g('team'), edu = g('edu');
     // (12-09 검수) 윗줄에 '팀'이 적혀 있을 때만 물려받음 — 팀 없이 세대마다 소장을 따로 적는 현장(사후점검 등)은 빈칸 = 아직 안 정함. 팀은 '2'·'2팀' 같은 팀으로 봄
     const tn = x => nm_(x).replace(/팀$/, '');
-    if (!boss && !mgr && last && last.team && nm_(last.site) === nm_(site) && last.date && last.date === date && (!team || tn(team) === tn(last.team))) { boss = last.boss; mgr = last.mgr; team = team || last.team; }
-    else if (!team && last && last.team && nm_(last.site) === nm_(site) && last.date === date && nm_(boss) === nm_(last.boss) && nm_(mgr) === nm_(last.mgr)) team = last.team;   // (12-10) 팀 묶음에서 소장·매니저를 줄마다 다시 적은 경우 → 팀을 이어감 (그 아래 빈칸 줄도 물려받게)
-    last = { site: site, date: date, boss: boss, mgr: mgr, team: team };
+    if (!boss && !mgr && last && last.team && nm_(last.site) === nm_(site) && last.date && last.date === date && (!team || tn(team) === tn(last.team))) { boss = last.boss; mgr = last.mgr; team = team || last.team; edu = edu || last.edu; }   // 교육자도 팀과 같이 이어받음
+    else if (!team && last && last.team && nm_(last.site) === nm_(site) && last.date === date && nm_(boss) === nm_(last.boss) && nm_(mgr) === nm_(last.mgr)) { team = last.team; edu = edu || last.edu; }   // (12-10) 팀 묶음에서 소장·매니저를 줄마다 다시 적은 경우 → 팀을 이어감 (그 아래 빈칸 줄도 물려받게)
+    last = { site: site, date: date, boss: boss, mgr: mgr, team: team, edu: edu };
     if (!unit || !date || /취소|연기/.test(g('stat'))) {
-      if (gaps && date && g('time')) gaps.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: '', ho: '', name: '', boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20) });
+      if (gaps && date && g('time')) gaps.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: '', ho: '', name: '', boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20), edu: edu.slice(0, 40) });
       continue;
     }
     out.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: g('dong').slice(0, 20), ho: g('ho').slice(0, 20),
       name: g('name').split('\n')[0].trim().slice(0, 30), phone: (g('phone').match(/0\d{1,3}[\s.)-]*\d{3,4}[\s.-]*\d{4}/) || [''])[0].replace(/\D/g, ''),
-      boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20), py: g('py').slice(0, 10) });
+      boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20), py: g('py').slice(0, 10), edu: edu.slice(0, 40), prem: /^true$/i.test(g('pkg')) ? 1 : 0 });
   }
   return out;
 }
         return { plan: bookPlan_ };
-    })(), SV_VER = '2026-12-10-gap';
+    })(), SV_VER = '2026-12-10-edu';
     var lk = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     function pvRows() {   // 직원 폰과 같은 기간(지난 5일~앞으로 13일) · 같은 고객 정보 공개 규칙(점검 2일 전부터)
         var t = st.today || lk(), from = shift(t, -5), to = shift(t, 13), open = shift(t, 2);
         var w = function (a, gap) { return (a || []).filter(function (r) { return r.day >= from && r.day <= to; }).map(function (r) {
-            var x = { day: r.day, t: r.t, site: r.site, team: r.team, dong: r.dong, ho: r.ho, py: r.py, boss: r.boss, mgr: r.mgr };
+            var x = { day: r.day, t: r.t, site: r.site, team: r.team, dong: r.dong, ho: r.ho, py: r.py, boss: r.boss, mgr: r.mgr, prem: r.prem, edu: r.edu };
             if (!gap && r.day <= open) { x.name = r.name; x.phone = r.phone; }
             return x; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); };
         st.rows = w(st.pvAll, 0); st.gaps = w(st.pvGaps, 1);
@@ -18185,10 +18186,10 @@ function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 
                 return '<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:8px;">'
                     + '<div style="font-weight:800;font-size:15px;">' + E(site(r0.site)) + ' <span ' + (st.pv ? 'hidden ' : '') + 'style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;vertical-align:2px;background:' + (r0.role === '소장' ? '#7c2d12;color:#fed7aa' : '#1e3a8a;color:#bfdbfe') + ';">' + E(r0.role) + '</span></div>'
                     + '<div style="font-size:12px;color:var(--text-secondary);margin:2px 0 6px;">' + [g.team, aft ? '사후점검' : '사전점검'].filter(Boolean).map(E).join(' · ') + '</div>'
-                    + ((r0.mates || []).length ? '<div style="font-size:13px;margin:-2px 0 6px;line-height:1.7;">👥 ' + (r0.role === '소장' ? '매니저' : '소장') + ': ' + r0.mates.map(function (m) {   // 같이 가는 소장·매니저 연락처 (대표님 12-09)
+                    + ((r0.mates || []).length ? '<div style="font-size:13px;margin:-2px 0 6px;line-height:1.7;">👥 ' + (r0.role === '소장' ? '매니저' : r0.role === '교육' ? '소장·매니저' : '소장') + ': ' + r0.mates.map(   /* ✅ 패치 133 */ function (m) {   // 같이 가는 소장·매니저 연락처 (대표님 12-09)
                         return '<b>' + E(m.n) + '</b>' + (m.p ? ' <a href="tel:' + E(m.p) + '" style="color:#10b981;font-weight:800;text-decoration:none;white-space:nowrap;">📞 ' + E(window.formatPhoneNumber ? window.formatPhoneNumber(m.p) : m.p) + '</a>' : '');
-                    }).join(' · ') + '</div>' : (r0.with ? '<div style="font-size:13px;margin:-2px 0 6px;">👥 ' + (r0.role === '소장' ? '매니저' : '소장') + ': ' + E(r0.with) + '</div>' : ''))
-                    + (st.pv ? '<div style="font-size:13px;margin:-2px 0 6px;line-height:1.7;">👥 ' + (r0.boss || g.mgr ? '소장: <b>' + E(r0.boss || '없음') + '</b> · 매니저: <b>' + E(g.mgr || '없음') + '</b>' : '<b style="color:#f59e0b;">⚠ 소장·매니저가 안 적혀 있어요</b>') + '</div>' : '')   // ✅ 패치 132
+                    }).join(' · ') + '</div>' : (r0.with ? '<div style="font-size:13px;margin:-2px 0 6px;">👥 ' + (r0.role === '소장' ? '매니저' : r0.role === '교육' ? '소장·매니저' : '소장') + ': ' + E(r0.with) + '</div>' : ''))
+                    + (st.pv ? '<div style="font-size:13px;margin:-2px 0 6px;line-height:1.7;">👥 ' + (r0.boss || g.mgr ? '소장: <b>' + E(r0.boss || '없음') + '</b> · 매니저: <b>' + E(g.mgr || '없음') + '</b>' : '<b style="color:#f59e0b;">⚠ 소장·매니저가 안 적혀 있어요</b>') + (r0.edu ? ' · 교육: <b>' + E(r0.edu) + '</b>' : '') + '</div>' : '')   // ✅ 패치 132
                     + g.u.map(function (r) {
                         if (r.gap) return '<div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:7px 0;opacity:.6;"><span style="flex:none;width:46px;font-weight:800;font-size:13.5px;color:var(--text-secondary);">' + E(r.t) + '</span><span style="flex:1;font-size:13px;color:var(--text-secondary);">예약 없음</span></div>';   // ✅ 패치 132
                         var p = found(r), i = st.rows.indexOf(r), open = 'name' in r;
@@ -18196,7 +18197,7 @@ function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 
                             : open ? '<button type="button" data-ms="go" data-i="' + i + '" style="flex:none;border:none;border-radius:10px;background:#10b981;color:#fff;font-weight:800;font-size:13px;font-family:inherit;padding:9px 11px;">＋ 시작</button>' : '';
                         return '<div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:7px 0;">'
                             + '<span style="flex:none;width:46px;font-weight:800;font-size:13.5px;color:#f59e0b;">' + E(r.t || '-') + '</span>'
-                            + '<span style="flex:1;min-width:0;"><b style="font-size:14.5px;">' + E((r.dong ? num(r.dong, '동') + '동 ' : '') + (r.ho ? num(r.ho, '호') + '호' : '')) + '</b>'
+                            + '<span style="flex:1;min-width:0;"><b style="font-size:14.5px;">' + E((r.dong ? num(r.dong, '동') + '동 ' : '') + (r.ho ? num(r.ho, '호') + '호' : '')) + '</b>' + (r.prem ? ' <span style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;vertical-align:1px;background:#f59e0b;color:#111;white-space:nowrap;">프리미엄</span>' : '')   /* ✅ 패치 133: 사후점검 패키지 체크 */
                             + '<small style="display:block;font-size:12px;color:var(--text-secondary);">' + (r.py ? E(r.py) + '평 · ' : '')
                             + (open ? E(r.name || '이름 없음') + (r.phone ? ' · <a href="tel:' + E(r.phone) + '" style="color:#10b981;font-weight:800;text-decoration:none;white-space:nowrap;">📞 ' + E(window.formatPhoneNumber ? window.formatPhoneNumber(r.phone) : r.phone) + '</a>' : '') : '고객 정보는 ' + dLab(shift(r.day, -2)) + '요일부터') + '</small></span>' + btn + '</div>';
                     }).join('') + '</div>';
