@@ -17612,7 +17612,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = 'd0b94beffb85'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '0244f7a52b33'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
@@ -18068,16 +18068,18 @@ body.light-mode .card.reference-info {
     var nz = function (s) { return String(s || '').replace(/\s+/g, ''); };
     var shift = function (k, n) { var d = new Date(k + 'T00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var found = function (r) { return projects.find(function (p) { return nz(site(p.apartmentName)) === nz(site(r.site)) && num(p.dong, '동') === num(r.dong, '동') && num(p.ho, '호') === num(r.ho, '호') && p.inspectionDate === r.day; }); };
-    // ✅ 패치 132: 관리자 '이 날 전체 일정 보기' — 아래 두 줄은 로그인 서버(login-server/Code.gs, 판 2026-12-10-edu)와 같은 코드
+    // ✅ 패치 132: 관리자 '이 날 전체 일정 보기' — 아래 두 줄은 로그인 서버(login-server/Code.gs, 판 2026-12-10-note)와 같은 코드
     var SV = (function () {
 const nm_ = s => String(s == null ? '' : s).replace(/\s+/g, '');
 function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 시간 줄(고객 칸 빈 줄·취소·연기)을 거기에 담음
   const h1 = (V[0] || []).map(nm_), h2 = (V[1] || []).map(nm_), ix = n => h1.indexOf(n);
   const C = { site: ix('현장명'), day: ix('일'), time: ix('시간'), dong: ix('동'), ho: ix('호수'), name: ix('이름'), phone: ix('연락처'), stat: ix('상태'),
-    boss: ix('소장'), mgr: ix('매니저'), team: ix('팀'), edu: ix('교육'), pkg: ix('사후점검패키지'),   // (12-10) 교육(체험)자 · 프리미엄(사후점검 패키지 체크)
+    boss: ix('소장'), mgr: ix('매니저'), team: ix('팀'), edu: ix('교육'), pkg: ix('사후점검패키지'), note: ix('비고'),   // (12-10) 교육(체험)자 · 프리미엄(사후점검 패키지 체크)
     py: h1.findIndex(x => /^타입|^평형?$/.test(x)) };
   if (['site', 'day', 'dong', 'ho', 'name', 'phone'].some(k => C[k] < 0)) return [];
   const p2 = n => ('0' + n).slice(-2), out = [];
+  // (12-10) 직원 전달사항 = '비고' 칸(첫 번째 것)을 ' / '·줄바꿈으로 나눈 조각 중, 방문자·입회·위임·집중고객·서류 같은 낱말(또는 ★)이 든 것만. 돈·입금 조각은 뺌 (대표님: 입금 내역은 직원에게 안 보임)
+  const NOTE_OK = /방문|입회|위임|대리인|동행|집중|재직|경력|자격|증명|서류|지참|신분증|요청|★/, NOTE_NO = /입금|예약금|잔금|환급|환불|결제|금액|만\s*원|\d,\d{3}|\d{4,}\s*원|KB|영수증|안내문|계좌|카드|세금/, NOTE_PH = /0\d{1,2}[\s.)-]*\d{3,4}[\s.-]*\d{4}/;
   let late = false, last = null;
   for (let i = (h2.indexOf('숨고') >= 0 || h2.indexOf('계좌') >= 0) ? 2 : 1; i < V.length; i++) {   // 관리자 탭과 같은 읽기 (2줄 머리글이면 3번째 줄부터)
     const g = k => C[k] >= 0 ? String(V[i][C[k]] == null ? '' : V[i][C[k]]).trim() : '';
@@ -18100,19 +18102,20 @@ function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 
       if (gaps && date && g('time')) gaps.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: '', ho: '', name: '', boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20), edu: edu.slice(0, 40) });
       continue;
     }
-    out.push({ day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: g('dong').slice(0, 20), ho: g('ho').slice(0, 20),
+    const seg = g('note').split(/\s\/\s|\n/).map(x => x.trim()).filter(x => NOTE_OK.test(x) && !NOTE_NO.test(x));   // note0 = 전화번호 든 조각을 뺀 것 (고객 정보 공개 전에 보여 줄 것)
+    out.push({ note: seg.join(' / ').slice(0, 200), note0: seg.filter(x => !NOTE_PH.test(x)).join(' / ').slice(0, 200), day: date, t: g('time').slice(0, 20), site: site.slice(0, 80), dong: g('dong').slice(0, 20), ho: g('ho').slice(0, 20),
       name: g('name').split('\n')[0].trim().slice(0, 30), phone: (g('phone').match(/0\d{1,3}[\s.)-]*\d{3,4}[\s.-]*\d{4}/) || [''])[0].replace(/\D/g, ''),
       boss: boss.slice(0, 40), mgr: mgr.slice(0, 40), team: team.slice(0, 20), py: g('py').slice(0, 10), edu: edu.slice(0, 40), prem: /^true$/i.test(g('pkg')) ? 1 : 0 });
   }
   return out;
 }
         return { plan: bookPlan_ };
-    })(), SV_VER = '2026-12-10-edu';
+    })(), SV_VER = '2026-12-10-note';
     var lk = function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     function pvRows() {   // 직원 폰과 같은 기간(지난 5일~앞으로 13일) · 같은 고객 정보 공개 규칙(점검 2일 전부터)
         var t = st.today || lk(), from = shift(t, -5), to = shift(t, 13), open = shift(t, 2);
         var w = function (a, gap) { return (a || []).filter(function (r) { return r.day >= from && r.day <= to; }).map(function (r) {
-            var x = { day: r.day, t: r.t, site: r.site, team: r.team, dong: r.dong, ho: r.ho, py: r.py, boss: r.boss, mgr: r.mgr, prem: r.prem, edu: r.edu };
+            var x = { day: r.day, t: r.t, site: r.site, team: r.team, dong: r.dong, ho: r.ho, py: r.py, boss: r.boss, mgr: r.mgr, prem: r.prem, edu: r.edu, note: r.day <= open ? r.note : r.note0 };
             if (!gap && r.day <= open) { x.name = r.name; x.phone = r.phone; }
             return x; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }); };
         st.rows = w(st.pvAll, 0); st.gaps = w(st.pvGaps, 1);
@@ -18201,7 +18204,7 @@ function bookPlan_(V, tabYear, gaps) {   // gaps 배열을 주면 예약 없는 
                             + '<span style="flex:none;width:46px;font-weight:800;font-size:13.5px;color:#f59e0b;">' + E(r.t || '-') + '</span>'
                             + '<span style="flex:1;min-width:0;"><b style="font-size:14.5px;">' + E((r.dong ? num(r.dong, '동') + '동 ' : '') + (r.ho ? num(r.ho, '호') + '호' : '')) + '</b>' + (r.prem ? ' <span style="font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;vertical-align:1px;background:#f59e0b;color:#111;white-space:nowrap;">프리미엄</span>' : '')   /* ✅ 패치 133: 사후점검 패키지 체크 */
                             + '<small style="display:block;font-size:12px;color:var(--text-secondary);">' + (r.py ? E(r.py) + '평 · ' : '')
-                            + (open ? E(r.name || '이름 없음') + (r.phone ? ' · <a href="tel:' + E(r.phone) + '" style="color:#10b981;font-weight:800;text-decoration:none;white-space:nowrap;">📞 ' + E(window.formatPhoneNumber ? window.formatPhoneNumber(r.phone) : r.phone) + '</a>' : '') : '고객 정보는 ' + dLab(shift(r.day, -2)) + '요일부터') + '</small></span>' + btn + '</div>';
+                            + (open ? E(r.name || '이름 없음') + (r.phone ? ' · <a href="tel:' + E(r.phone) + '" style="color:#10b981;font-weight:800;text-decoration:none;white-space:nowrap;">📞 ' + E(window.formatPhoneNumber ? window.formatPhoneNumber(r.phone) : r.phone) + '</a>' : '') : '고객 정보는 ' + dLab(shift(r.day, -2)) + '요일부터') + '</small>' + (r.note ? '<small style="display:block;font-size:12px;font-weight:700;color:#f59e0b;line-height:1.45;margin-top:2px;word-break:keep-all;">📌 ' + E(r.note).replace(/0\d{1,2}[\s.)-]*\d{3,4}[\s.-]*\d{4}/g, function (p) { return '<a href="tel:' + p.replace(/\D/g, '') + '" style="color:#10b981;text-decoration:none;white-space:nowrap;">📞 ' + p + '</a>'; }) + '</small>' : '') /* ✅ 패치 136 */ + '</span>' + btn + '</div>';
                     }).join('') + '</div>';
             }).join('');
             h += '<div style="font-size:11.5px;color:var(--text-secondary);line-height:1.55;"><span style="word-break:keep-all;">· <b>내 이름이 적힌 세대</b>만 2주 뒤까지 보여요<br>· 고객 연락처는 <b>점검 2일 전</b>부터 보여요<br>· <b>＋ 시작</b> = 정보 자동 입력 (<b>오타 확인</b>)<br>· <span style="font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:7px;background:#f59e0b;color:#111;">프리미엄</span> = 사전점검 + 앱접수 + 사후점검 고객</span></div>';   /* ✅ 패치 134 */
