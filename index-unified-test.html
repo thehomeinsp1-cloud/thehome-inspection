@@ -1976,7 +1976,7 @@ body.light-mode .card.reference-info {
         </button>
         
         <h1>🏠 더홈점검</h1>
-        <p id="appVersionTag" style="color:#fde68a;font-weight:700;">🧪 테스트판 · 업데이트 2026.12.10</p>
+        <p id="appVersionTag" style="color:#fde68a;font-weight:700;">🧪 테스트판 · 업데이트 2026.12.14</p>
     </div>
 
     <div class="container">
@@ -2092,6 +2092,7 @@ body.light-mode .card.reference-info {
                         </button>
                     </div>
 
+                    <div id="entryTalkBar2" class="et-bar" style="display:none;margin:14px 0 0;text-align:left;"></div><!-- ✅ 패치 137 -->
                     <button class="btn btn-danger" onclick="deleteFloorplan()" style="margin-top: 15px;">
                         🗑️ 평면도 삭제
                     </button>
@@ -6352,9 +6353,10 @@ body.light-mode .card.reference-info {
             return '[입실 ' + _etNth(p) + '번째] ' + String(p.apartmentName || '').trim() + ' ' + _etDongHo(p)
                 + (String(p.author || '').trim() ? ' / ' + String(p.author).trim() : '') + ' / ' + _etHM(new Date());
         }
-        window.renderEntryTalkBar = function() {
+        window.renderEntryTalkBar = function() { _etDraw('entryTalkBar'); _etDraw('entryTalkBar2'); }; /* ✅ 패치 137: 하자점검 탭 + 평면도 칸 */
+        function _etDraw(elId) {
             try {
-                const el = document.getElementById('entryTalkBar');
+                const el = document.getElementById(elId);
                 if (!el) return;
                 const p = getCurrentProject();
                 if (!p) { el.style.display = 'none'; return; }
@@ -17612,7 +17614,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '0244f7a52b33'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '8c727797eff7'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
