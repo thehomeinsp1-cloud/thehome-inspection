@@ -2280,12 +2280,12 @@ body.light-mode .card.reference-info {
             <!-- ✅ 패치 126 (B안 12-03): 근경 촬영 때 보고서 확대 사진 칸(351×256, 꽉 채우기)에 나오는 세로 범위 안내선 -->
             <div id="nearGuide" style="display: none;"><div style="position: absolute; left: 0; right: 0; box-sizing: border-box; border-top: 3px dashed #ffd400; border-bottom: 3px dashed #ffd400; box-shadow: 0 0 0 2000px rgba(0,0,0,0.45);"><span style="position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 6px; text-align: center; color: #ffd400; font-size: 13px; font-weight: 800; text-shadow: 0 1px 2px #000;">▼ 보고서에 나오는 범위 ▼</span><span style="position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; text-align: center; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000;">하자를 화면 가운데에 두고 찍으세요</span></div></div>
             <script>
-                window._nearGuide = function (on) {
+                window._nearGuide = function (on, ratio) { /* ✅ 패치 139: ratio = 보고서 칸 가로÷세로 (없으면 하자 근경 351×256) */
                     const g = document.getElementById('nearGuide'), v = document.getElementById('cameraPreview');
                     if (!g || !v) return;
-                    if (on !== undefined) g._on = !!on;
+                    if (on !== undefined) { g._on = !!on; g._r = ratio; g.querySelectorAll('span')[1].textContent = (ratio ? '점검 부위를' : '하자를') + ' 화면 가운데에 두고 찍으세요'; }
                     const vw = v.videoWidth, vh = v.videoHeight;
-                    const vis = vw && vh ? (vw / vh) / (351 / 256) : 1; // 세로 사진이 칸에 남는 비율 (9:16 → 41%)
+                    const vis = vw && vh ? (vw / vh) / (g._r || 351 / 256) : 1; // 세로 사진이 칸에 남는 비율 (9:16 → 41%)
                     if (!g._on || vis >= 0.97) { g.style.display = 'none'; return; }
                     // object-fit: contain 실제 화면 영역 (CSS 줌 확대는 offset 값에 안 잡히고, 찍히는 범위도 화면 그대로)
                     const W = v.offsetWidth, H = v.offsetHeight, r = vw / vh;
@@ -10500,7 +10500,7 @@ body.light-mode .card.reference-info {
                 }
                 // ==================== 촬영 정보 라벨 업데이트 끝 ====================
                 document.getElementById('cameraModal').classList.add('active');
-                window._nearGuide(!!(currentPhotoTarget && currentPhotoTarget.defectId && (currentPhotoTarget.step === 'close' || currentPhotoTarget.photoType === 'close'))); // 패치 126
+                if (currentPhotoTarget && currentPhotoTarget.equipmentId) window._nearGuide(true, 550 / 400); else /* 패치 139 */ window._nearGuide(!!(currentPhotoTarget && currentPhotoTarget.defectId && (currentPhotoTarget.step === 'close' || currentPhotoTarget.photoType === 'close'))); // 패치 126
                 
                 // 성공 시 메시지 없음
                 
@@ -17615,7 +17615,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '5aa39163e169'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '4bd3559fee6b'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
