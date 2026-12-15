@@ -2139,7 +2139,7 @@ body.light-mode .card.reference-info {
             <div class="card aq-top">
                 <div class="aq-t"><span>🌬️</span><b>공기질 측정</b><span class="aq-pill" id="aqCount">0/0칸</span><span class="aq-pill" id="aqBad">초과 없음</span></div>
                 <div class="aq-bar"><i id="aqBar"></i></div>
-                <div class="aq-warn"><!-- ✅ 패치 140 -->⚠️ 단지마다 방 구성이 다릅니다. <b>공간(방 이름·개수)부터 확인</b>하고 맞게 고친 뒤 적으세요.</div><div class="aq-tip">숫자만 누르면 소수점 자동 (128 → 0.128) · 키보드 [다음] → 다음 칸<br>공간 이름을 누르면 이름 바꾸기 · 삭제</div>
+                <div class="aq-warn"><!-- ✅ 패치 140 -->⚠️ 단지마다 방 구성이 다릅니다. <b>공간(방 이름·개수)부터 확인</b>하고 맞게 고친 뒤 적으세요.</div>
             </div>
 
             <div id="airQualityList"></div>
@@ -17616,7 +17616,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = 'ddda66f0b06a'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '6b244eda0ca7'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
