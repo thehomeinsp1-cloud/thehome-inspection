@@ -964,13 +964,14 @@
         .aq-pill { font-size: 12px; font-weight: 800; border-radius: 14px; padding: 3px 9px; background: var(--a-raised, #212C42); color: var(--text-secondary); }
         .aq-pill.bad { background: rgba(232, 72, 72, 0.18); color: var(--a-red-text, #FF8080); }
         .aq-bar { height: 6px; border-radius: 3px; background: var(--a-raised, #212C42); margin-top: 8px; overflow: hidden; } .aq-bar i { display: block; height: 100%; width: 0; background: var(--text-primary); transition: width .2s; }
+        .aq-warn { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.55); color: var(--text-primary); font-size: 13px; font-weight: 700; line-height: 1.45; } .aq-warn b { text-decoration: underline; }
         .aq-tip { margin-top: 8px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.45; }
         .aq-tbl { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
         .aq-hd, .aq-row { display: grid; grid-template-columns: 74px 1fr 1fr 1fr 28px; gap: 5px; align-items: center; padding: 6px 8px; }
         .aq-hd { background: var(--a-sunken, #0F1726); font-size: 11.5px; font-weight: 800; color: var(--text-secondary); text-align: center; line-height: 1.25; }
         .aq-hd small { display: block; font-weight: 700; font-size: 10.5px; opacity: .8; }
         .aq-row { border-top: 1px solid var(--border); }
-        .aq-nm { font-size: 14px; font-weight: 800; color: var(--text-primary); word-break: keep-all; line-height: 1.2; }
+        .aq-nm { border: none; background: transparent; padding: 0; min-height: 42px; text-align: left; font-family: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; font-size: 14px; font-weight: 800; color: var(--text-primary); word-break: keep-all; line-height: 1.2; }
         .aq-in { width: 100%; min-width: 0; height: 42px; box-sizing: border-box; border: 1px solid var(--a-line-strong, #3a4866); background: var(--a-sunken, #0F1726); color: var(--text-primary); border-radius: 8px; text-align: center; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; font-family: inherit; padding: 0 2px; }
         .aq-in:focus { outline: none; border: 2px solid var(--text-primary); }
         .aq-in.bad { border-color: #E84848; color: var(--a-red-text, #FF8080); background: rgba(232, 72, 72, 0.10); }
@@ -1976,7 +1977,7 @@ body.light-mode .card.reference-info {
         </button>
         
         <h1>🏠 더홈점검</h1>
-        <p id="appVersionTag">업데이트 2026.12.10</p>
+        <p id="appVersionTag">업데이트 2026.12.15</p>
     </div>
 
     <div class="container">
@@ -2092,6 +2093,7 @@ body.light-mode .card.reference-info {
                         </button>
                     </div>
 
+                    <div id="entryTalkBar2" class="et-bar" style="display:none;margin:14px 0 0;text-align:left;"></div><!-- ✅ 패치 137 -->
                     <button class="btn btn-danger" onclick="deleteFloorplan()" style="margin-top: 15px;">
                         🗑️ 평면도 삭제
                     </button>
@@ -2135,7 +2137,7 @@ body.light-mode .card.reference-info {
             <div class="card aq-top">
                 <div class="aq-t"><span>🌬️</span><b>공기질 측정</b><span class="aq-pill" id="aqCount">0/0칸</span><span class="aq-pill" id="aqBad">초과 없음</span></div>
                 <div class="aq-bar"><i id="aqBar"></i></div>
-                <div class="aq-tip">숫자만 누르면 소수점 자동 (128 → 0.128) · 키보드 [다음] → 다음 칸</div>
+                <div class="aq-warn"><!-- ✅ 패치 140 -->⚠️ 단지마다 방 구성이 다릅니다. <b>공간(방 이름·개수)부터 확인</b>하고 맞게 고친 뒤 적으세요.</div>
             </div>
 
             <div id="airQualityList"></div>
@@ -2277,12 +2279,12 @@ body.light-mode .card.reference-info {
             <!-- ✅ 패치 126 (B안 12-03): 근경 촬영 때 보고서 확대 사진 칸(351×256, 꽉 채우기)에 나오는 세로 범위 안내선 -->
             <div id="nearGuide" style="display: none;"><div style="position: absolute; left: 0; right: 0; box-sizing: border-box; border-top: 3px dashed #ffd400; border-bottom: 3px dashed #ffd400; box-shadow: 0 0 0 2000px rgba(0,0,0,0.45);"><span style="position: absolute; bottom: 100%; left: 0; right: 0; margin-bottom: 6px; text-align: center; color: #ffd400; font-size: 13px; font-weight: 800; text-shadow: 0 1px 2px #000;">▼ 보고서에 나오는 범위 ▼</span><span style="position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; text-align: center; color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px #000;">하자를 화면 가운데에 두고 찍으세요</span></div></div>
             <script>
-                window._nearGuide = function (on) {
+                window._nearGuide = function (on, ratio) { /* ✅ 패치 139: ratio = 보고서 칸 가로÷세로 (없으면 하자 근경 351×256) */
                     const g = document.getElementById('nearGuide'), v = document.getElementById('cameraPreview');
                     if (!g || !v) return;
-                    if (on !== undefined) g._on = !!on;
+                    if (on !== undefined) { g._on = !!on; g._r = ratio; g.querySelectorAll('span')[1].textContent = (ratio ? '점검 부위를' : '하자를') + ' 화면 가운데에 두고 찍으세요'; }
                     const vw = v.videoWidth, vh = v.videoHeight;
-                    const vis = vw && vh ? (vw / vh) / (351 / 256) : 1; // 세로 사진이 칸에 남는 비율 (9:16 → 41%)
+                    const vis = vw && vh ? (vw / vh) / (g._r || 351 / 256) : 1; // 세로 사진이 칸에 남는 비율 (9:16 → 41%)
                     if (!g._on || vis >= 0.97) { g.style.display = 'none'; return; }
                     // object-fit: contain 실제 화면 영역 (CSS 줌 확대는 offset 값에 안 잡히고, 찍히는 범위도 화면 그대로)
                     const W = v.offsetWidth, H = v.offsetHeight, r = vw / vh;
@@ -6348,9 +6350,10 @@ body.light-mode .card.reference-info {
             return '[입실 ' + _etNth(p) + '번째] ' + String(p.apartmentName || '').trim() + ' ' + _etDongHo(p)
                 + (String(p.author || '').trim() ? ' / ' + String(p.author).trim() : '') + ' / ' + _etHM(new Date());
         }
-        window.renderEntryTalkBar = function() {
+        window.renderEntryTalkBar = function() { _etDraw('entryTalkBar'); _etDraw('entryTalkBar2'); }; /* ✅ 패치 137: 하자점검 탭 + 평면도 칸 */
+        function _etDraw(elId) {
             try {
-                const el = document.getElementById('entryTalkBar');
+                const el = document.getElementById(elId);
                 if (!el) return;
                 const p = getCurrentProject();
                 if (!p) { el.style.display = 'none'; return; }
@@ -9848,6 +9851,7 @@ body.light-mode .card.reference-info {
             if (ins[i + 1]) ins[i + 1].focus(); else el.blur();
         };
         AQ.more = function (id) { if (AQ._open.has(id)) AQ._open.delete(id); else AQ._open.add(id); renderAirQuality(); };
+        AQ.edit = function (id) { AQ.more(id); const n = document.getElementById('aqName_' + id); if (n) { n.focus(); n.select(); } }; /* ✅ 패치 138: 이름을 눌러도 ⋯ 와 같은 칸 */
         AQ.add = function (name) {
             addAirQualityRoom();
             const r = projectData.airQuality[projectData.airQuality.length - 1];
@@ -9887,7 +9891,7 @@ body.light-mode .card.reference-info {
                 + '<div class="aq-hd"><span>공간</span><span>라돈<small>≤148 Bq</small></span><span>포름알데히드<small>≤0.210</small></span><span>총VOCs<small>≤0.500</small></span><span></span></div>'
                 + projectData.airQuality.map(r => `
                 <div class="aq-row">
-                    <span class="aq-nm">${escapeHtml(r.name)}</span>
+                    <button type="button" class="aq-nm" onclick="AQ.edit(${r.id})" aria-label="${escapeHtml(r.name)} 이름 바꾸기">${escapeHtml(r.name)}</button>
                     ${AQ.cell(r, 'radon')}${AQ.cell(r, 'formaldehyde')}${AQ.cell(r, 'vocs')}
                     <button type="button" class="aq-x" onclick="AQ.more(${r.id})" aria-label="${escapeHtml(r.name)} 이름 바꾸기·삭제">⋯</button>
                 </div>
@@ -10493,7 +10497,7 @@ body.light-mode .card.reference-info {
                 }
                 // ==================== 촬영 정보 라벨 업데이트 끝 ====================
                 document.getElementById('cameraModal').classList.add('active');
-                window._nearGuide(!!(currentPhotoTarget && currentPhotoTarget.defectId && (currentPhotoTarget.step === 'close' || currentPhotoTarget.photoType === 'close'))); // 패치 126
+                if (currentPhotoTarget && currentPhotoTarget.equipmentId) window._nearGuide(true, 550 / 400); else /* 패치 139 */ window._nearGuide(!!(currentPhotoTarget && currentPhotoTarget.defectId && (currentPhotoTarget.step === 'close' || currentPhotoTarget.photoType === 'close'))); // 패치 126
                 
                 // 성공 시 메시지 없음
                 
@@ -17338,7 +17342,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '38effd04bba2'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '8c48d766835a'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
