@@ -1009,6 +1009,10 @@
         body.light-mode .dl-prev { color: #15803d; }
         .dl-pick { display: none; margin-top: 8px; padding: 8px; border-radius: 10px; border: 1px dashed var(--border); background: rgba(15, 23, 38, 0.5); }
         .dl-wrap:focus-within .dl-pick { display: block; }
+        html.dl-off .dl-pick { display: none !important; } /* ✅ 패치 141 */
+        .form-label.dl-lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .dl-offl { display: flex; align-items: center; gap: 6px; min-height: 34px; font-size: 13px; font-weight: 700; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+        .dl-offl input { width: 20px; height: 20px; accent-color: #F59E0B; }
         .dl-pick small { display: block; font-size: 11px; color: var(--text-secondary); font-weight: 700; margin: 4px 0 4px; }
         .dl-row { display: flex; flex-wrap: wrap; gap: 5px; }
         .dl-two { display: flex; gap: 10px; align-items: flex-start; }
@@ -8973,6 +8977,10 @@ body.light-mode .card.reference-info {
             const PARTS = ['걸레받이', '몰딩', '틀', '코너', '이음부', '마루', '개폐', '피스커버']; // ✅ 패치 121
             const DGRID = [['좌상', '좌측 상단'], ['상', '상단'], ['우상', '우측 상단'], ['좌', '좌측'], ['중앙', '중앙'], ['우', '우측'], ['좌하', '좌측 하단'], ['하', '하단'], ['우하', '우측 하단']];
             const chip = (id, label, w) => `<button type="button" class="dl-c" onmousedown="event.preventDefault()" onclick="DL.add(${id}, '${w || label}')">${label}</button>`;
+            // ✅ 패치 141 (대표님 12-15): '버튼 안 쓰기' — 이 폰에만 기억(localStorage dlPickOff), 되돌리기: patches/141-dl-off.json 빼고 node merge.js
+            DL.off = () => document.documentElement.classList.contains('dl-off');
+            DL.setOff = function (on) { try { localStorage.setItem('dlPickOff', on ? '1' : '0'); } catch (e) { } document.documentElement.classList.toggle('dl-off', !!on); document.querySelectorAll('.dl-offcb').forEach(c => { c.checked = !!on; }); };
+            try { if (localStorage.getItem('dlPickOff') === '1') document.documentElement.classList.add('dl-off'); } catch (e) { }
             DL.picker = function (d) {
                 const b = ['창', '문', '중문']; // 대표님 10-26: 기준은 가장 많이 쓰는 창·문·중문만 (나머지는 직접 입력)
                 return `<div class="dl-pick"><small>기준</small><div class="dl-row">${b.map(w => chip(d.id, w)).join('')}</div>
@@ -9216,7 +9224,7 @@ body.light-mode .card.reference-info {
                     </div>
 
                     <div class="form-field">
-                        <label class="form-label">📝 상세위치 (선택사항)</label>
+                        <div class="form-label dl-lab"><span>📝 상세위치 (선택사항)</span><label class="dl-offl"><input type="checkbox" class="dl-offcb" ${DL.off() ? 'checked' : ''} onchange="DL.setOff(this.checked)"> 버튼 안 쓰기</label></div>
                         <div class="dl-wrap">
                         <input type="text" class="form-input" id="detailLocation_${defect.id}" autocomplete="off"
                                value="${escapeHtml(defect.detailLocation || '')}"
@@ -17342,7 +17350,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '8c48d766835a'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '7ff84be9339f'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
