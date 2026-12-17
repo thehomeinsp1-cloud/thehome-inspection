@@ -1981,7 +1981,7 @@ body.light-mode .card.reference-info {
         </button>
         
         <h1>🏠 더홈점검</h1>
-        <p id="appVersionTag" style="color:#fde68a;font-weight:700;">🧪 테스트판 · 업데이트 2026.12.16</p>
+        <p id="appVersionTag" style="color:#fde68a;font-weight:700;">🧪 테스트판 · 업데이트 2026.12.17</p>
     </div>
 
     <div class="container">
@@ -6650,7 +6650,7 @@ body.light-mode .card.reference-info {
             const SENT_KEY = 'th_adm_sent_v1', K6_KEY = 'th_adm_k6_v1';
             const KINDS = [['k1', '🏠 서비스 안내', '문의 고객'], ['k2', '💳 예약금 요청', '예약 직전'], ['k3', '📢 필독 안내문', '점검 전 공지'],
                 ['k4', '★ 예약 안내문', '예약금 입금 후'], ['k5', '🧾 정산·잔금', '점검 후'], ['k6', '🔁 사후점검', '단지 공지'],
-                ['k7', '⏰ 전날 안내', '내일 점검 고객'], ['k8', '💰 미입금', '잔금 재안내'], ['k9', '⚠️ 확인 필요', '빠진 것·보고서'],
+                ['k7', '⏰ 전날 안내', '내일 점검 고객'], ['k8', '💰 미입금', '잔금 재안내'], ['k9', '⚠️ 확인 필요', '빠진 것·예약금·금액'],
                 ['k10', '📩 하자접수 완료 안내', '접수완료 체크된 고객 (모바일접수대행 시트)'], ['k11', '🔐 직원 로그인 기록', '누가 언제 로그인했는지 · PIN 틀림·잠금 · 계약서 서명'], ['k12', '📥 홈페이지 신청', '사후점검 예약 · 빠른예약 (홈페이지 시트)'], ['k13', '🧾 견적서', '입주청소 · 줄눈 · 탄성코트 → 이미지/PDF'], ['k14', '📝 계약서 서명', '직원 서명 확인'], ['k15', '🚫 예약 마감 안내', '마감 후 문의 고객'], ['k16', '📅 예약 일정표', '날짜별 단지·세대']]; // ✅ 패치 103 · 113
             // 로그인 서버(Apps Script)가 남기는 기록 + 직원관리코드(이름·소속·상태만, PIN 칸은 읽지 않음) — 둘 다 대표님 계정 소유, 읽기만
             const LOG_SHEET = '1WVZXXrjPumWThhnonMYbQM4z_sYDgynfXU0gyFwDpI8', STAFF_SHEET = '1djnGAm8nlGbHgRuxxORGK-cqI_CTYOKrSwZuPtMzl2s';
@@ -6665,9 +6665,10 @@ body.light-mode .card.reference-info {
                     '🔍 점검 구성', '육안점검+기능점검+장비점검(열화상·레이저레벨)+공기질측정+현장 브리핑+당일 종합보고서+사후점검(유상옵션)', '· 소요시간 : 세대당 2시간내외', '',
                     '✅ 예약 방법', '단지명 / 동·호수 / 평형 / 희망일시 회신 → 일정 확인 → 예약금 5만원 → 잔금은 점검 후 결제', '',
                     '📞 문의', '1668-5322 / 010-9985-0128 (문자 남겨주시면 회신드립니다)', '홈페이지 https://www.thehomeinsp.com/', '카톡상담 https://open.kakao.com/o/sR64Xb3e', '후기·사례 https://blog.naver.com/thehomeinsp']),
-                k2: L(['▶안녕하세요 더홈점검입니다.', '저희 더홈점검을 믿고 맡겨주셔서 감사합니다.', '', '▶점검 서비스 이용 시 5만 원의 예약금을 아래 지정 계좌로 입금 요청드립니다.', '',
-                    '▶입금 후 "동 / 호수 / 계약자 성함"을 카톡 채팅창에 남겨주시기 바랍니다.', '', '▶최종 "예약 안내문"은 예약금 입금 완료 후 전송됩니다.', '*예약금 미입금 시 1일 내로 자동 예약취소되는 점 양해 바랍니다.', '',
-                    '▶입금계좌 : 국민은행 757301-00-288729 박지현(더홈점검)', '예약금 : 5만 원']),
+                k2: L(['[더홈점검] 예약금 입금 안내', '', '안녕하세요, 사전점검 전문 더홈점검입니다.', '저희를 믿고 점검을 맡겨 주셔서 감사합니다.', '', // ✅ 패치 143 (대표님 12-17)
+                    '예약 확정을 위해 아래 계좌로 예약금 입금을 부탁드립니다.', '', '■ 예약금 : 50,000원', '■ 입금계좌 : 국민은행 757301-00-288729', '■ 예금주 : 박지현(더홈점검)', '',
+                    '■ 입금 후', '「동 · 호수 / 계약자 성함」을 채팅창에 남겨 주세요.', "확인되는 대로 최종 '예약 안내문'을 보내 드립니다.", '',
+                    '※ 예약금은 점검비에 포함되며, 잔금은 점검 후 결제하시면 됩니다.', '※ 2일 내 미입금 시 예약이 자동 취소되는 점 양해 부탁드립니다.', '', '문의 1668-5322']),
                 k3: L(['[공지] 사전점검 예약 고객님을 위한 필독 안내문 🏠✨', '', '안녕하세요, 사전점검 파트너 더홈점검입니다.',
                     '저희를 믿고 소중한 보금자리의 점검을 맡겨주셔서 감사합니다. 원활하고 정밀한 서비스를 위해 아래 안내 사항을 반드시 확인해 주시기 바랍니다.', '',
                     '🕒 1. 예약 세대 방문 및 입장 안내', '(●시공사방문예약이 아닌 저희더홈점검과 약속한 예약시간 기준입니다●)',
@@ -6741,7 +6742,7 @@ body.light-mode .card.reference-info {
                     '🏠 ' + siteUnit(r, r.site), '📅 희망 : ' + r.when]
                     .concat(r.size ? ['📐 ' + r.size] : []).concat(r.est ? ['💰 예상금액 : ' + r.est] : [])
                     .concat(['', '▶ 예약금 5만원을 아래 계좌로 입금해 주시면 일정을 확정해 드립니다.', '입금계좌 : 국민 757301-00-288729 (더홈점검)',
-                        '※ 입금 후 「동·호수 / 계약자 성함」을 문자로 남겨 주세요.', '※ 예약금 미입금 시 1일 내 자동 취소되는 점 양해 바랍니다.', '',
+                        '※ 입금 후 「동·호수 / 계약자 성함」을 문자로 남겨 주세요.', '※ 2일 내 미입금 시 예약이 자동 취소되는 점 양해 바랍니다.', '',
                         '🔒 아래는 더홈점검 공식 링크예요.', '📄 실제 보고서 샘플', 'https://drive.google.com/file/d/1h34gEhhAf7aqlyms4pmPWUR1qFoTF4Zt/view', '', '문의 1668-5322 / 010-9985-0128']));
             }
             async function loadHp() {
@@ -7426,21 +7427,14 @@ body.light-mode .card.reference-info {
                 const now = new Date(); now.setHours(0, 0, 0, 0);
                 const day = n => now.getTime() + n * 86400000, rows = data.rows.filter(r => r.date);
                 const on = (r, n) => r.date.getTime() === day(n), within = (r, a, b) => r.date.getTime() >= day(a) && r.date.getTime() <= day(b);
-                const issues = r => [!r.name ? '이름 없음' : '', !r.phones.length ? '연락처 없음' : '', !r.after && !r.dep ? '예약금 없음' : '', r.hasStaff && !r.boss && !r.mgr ? '배정 없음' : '',
+                const issues = r => [!r.name ? '이름 없음' : '', !r.phones.length ? '연락처 없음' : '', !r.after && !r.dep ? '예약금 없음' : '', !r.after && !r.total ? '금액 없음' : '', !r.ho ? '호수 없음' : '', r.hasStaff && !r.boss && !r.mgr ? '배정 없음' : '',
                     badT(r) ? '시간 확인' : '', TIME_NOTE.test(r.note || '') ? '비고: 시간 확인' : ''].filter(Boolean);
                 const unpaid = rows.filter(r => within(r, -60, -(PAY_GRACE + 1)) && !r.paid && r.total > 0 && r.total - r.dep > 0).sort((a, b) => b.date - a.date || tMin(a.time) - tMin(b.time));
                 const soon = rows.filter(r => within(r, 0, 7) && issues(r).length).sort((a, b) => a.date - b.date || tMin(a.time) - tMin(b.time));
-                // 보고서: 맞는 파일이 없으면, 어느 세대와도 안 맞는 '남는 파일' 중 같은 날짜·같은 동이나 호·같은 소장인 것을 '동·호 확인' 후보로 보여줌
-                let noRep = [];
-                if (data.reports && data.reports.files && data.reports.n) {
-                    const recent = rows.filter(r => within(r, -32, 0));
-                    const orphans = data.reports.files.filter(f => !recent.some(r => Math.abs(f.date - r.date) <= 2 * DAY && f.ho === dd(r.ho) && (!dd(r.dong) || f.dong === dd(r.dong))));
-                    noRep = rows.filter(r => within(r, -30, -1) && !repOf(r).length).sort((a, b) => b.date - a.date).map(r => {
-                        const c = orphans.filter(f => Math.abs(f.date - r.date) <= 2 * DAY && (f.dong === dd(r.dong) || f.ho === dd(r.ho)) && (!r.boss || !f.author || f.author.indexOf(r.boss) >= 0 || r.boss.indexOf(f.author) >= 0));
-                        return { r: r, tag: c.length ? '보고서 있음? 시트·파일 동·호 확인 (파일: ' + c.slice(0, 2).map(f => (f.dong ? f.dong + '동 ' : '') + f.ho + '호').join(', ') + ')' : '보고서 없음' + (r.boss ? ' · 소장 ' + r.boss : '') };
-                    });
-                }
-                return { day: day, on: on, issues: issues, unpaid: unpaid, soon: soon, noRep: noRep,
+                // ✅ 패치 143 (대표님 12-17): 보고서 대조는 뺌(매니저가 따로 보냄). 사후점검은 예약금·금액이 없는 게 정상이라 뺌
+                const noDep = rows.filter(r => r.date.getTime() > day(7) && !r.after && !r.dep).sort((a, b) => a.date - b.date || tMin(a.time) - tMin(b.time)); // 8일 뒤부터 (7일 안은 '빠진 것'에)
+                const noTot = rows.filter(r => within(r, -60, -1) && !r.after && !r.paid && !r.total).sort((a, b) => b.date - a.date); // 금액이 없어 미입금 목록에도 안 나오는 세대
+                return { day: day, on: on, issues: issues, unpaid: unpaid, soon: soon, noDep: noDep, noTot: noTot,
                     today: rows.filter(r => on(r, 0)).length, tom: rows.filter(r => on(r, 1)).length, week: rows.filter(r => within(r, 0, 6)).length };
             }
             // 예약 안내문(k4, 대표님 10-20): 결재확인된 세대(점검 끝나고 정산까지 된 세대)·지난 날짜는 빼고, 단지는 시트에 예약이 적힌 순서대로
@@ -7572,17 +7566,16 @@ body.light-mode .card.reference-info {
                 if (err) { box.innerHTML = card('<div class="adm-msg adm-err">' + E(err) + '</div>' + (/로그인/.test(err) ? '<button type="button" class="btn btn-primary" data-act="login" style="width:100%;">🔐 구글 다시 로그인</button>' : '')); return; }
                 if (!data) { box.innerHTML = card(''); return; }
                 const V = views(), cross = ['k1', 'k3', 'k4', 'k5', 'k7', 'k8', 'k9', 'k10', 'k11', 'k12', 'k13', 'k14', 'k15', 'k16'].indexOf(st.kind) >= 0;
-                const repNote = !data.reports; // 드라이브 보고서 확인 전이면 '확인 필요' 숫자 뒤에 +
-                const nCheck = V.soon.length + V.noRep.length;
+                const nCheck = V.soon.length + V.noDep.length + V.noTot.length; // ✅ 패치 143
                 // 한눈에: 오늘·내일·7일·미입금·확인 필요 (누르면 그 목록으로)
                 const chip = (lab, n, k, d, hot) => '<button type="button" class="adm-chip' + (hot && n ? ' hot' : '') + '" data-act="jump" data-k="' + k + '"' + (d != null ? ' data-d="' + d + '"' : '') + '><b>' + n + '</b>' + lab + '</button>';
                 if (!data.hp) startHp(); // ✅ 패치 93
                 const hpN = data.hp && data.hp.rows ? data.hp.rows.filter(r => !sent[hpSent(r)]).length : '…';
                 let h = '<div class="adm-sum" style="grid-template-columns:repeat(6,minmax(0,1fr));">' + chip('새 신청', hpN, 'k12', null, true) + chip('오늘', V.today, 'k7', dKey(new Date(V.day(0)))) + chip('내일', V.tom, 'k7', dKey(new Date(V.day(1)))) + chip('7일', V.week, 'k9')
-                    + chip('미입금', V.unpaid.length, 'k8', null, true) + chip('확인 필요', repNote ? V.soon.length + '+' : nCheck, 'k9', null, true) + '</div>';
+                    + chip('미입금', V.unpaid.length, 'k8', null, true) + chip('확인 필요', nCheck, 'k9', null, true) + '</div>';
                 h += '<input class="adm-sel adm-q" data-f="q" type="search" placeholder="🔎 고객 찾기 · 이름 · 전화 뒷자리 · 동호수" value="' + E(sq) + '" autocomplete="off"><div id="admSearchOut">' + sqHtml() + '</div>';
                 { // ✅ 패치 95: 쓰는 순서대로 4묶음 · 할 일 숫자
-                    const KN = {}, SUBS = { k10: '접수완료 체크', k11: '언제·PIN 틀림', k14: '직원 서명 확인', k12: '사후·빠른예약', k13: '청소·줄눈·탄성' }, BADGE = { k12: hpN, k9: repNote ? V.soon.length : nCheck, k8: V.unpaid.length, k7: V.tom };
+                    const KN = {}, SUBS = { k10: '접수완료 체크', k11: '언제·PIN 틀림', k14: '직원 서명 확인', k12: '사후·빠른예약', k13: '청소·줄눈·탄성' }, BADGE = { k12: hpN, k9: nCheck, k8: V.unpaid.length, k7: V.tom };
                     KINDS.forEach(k => { KN[k[0]] = k; });
                     const kb = id => { const k = KN[id], n = BADGE[id]; return '<button type="button" class="adm-kind' + (id === st.kind ? ' on' : '') + '" data-act="kind" data-k="' + id + '">' + (n > 0 ? '<i class="adm-kb">' + n + '</i>' : '') + k[1].replace('하자접수 완료 안내', '하자접수 완료').replace('직원 로그인 기록', '직원 로그인') + '<span>' + E(SUBS[id] || k[2]) + '</span></button>'; };
                     const grp = (lab, ids, n) => '<div class="adm-kg">' + lab + '</div><div class="adm-kinds" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr));">' + ids.map(kb).join('') + '</div>';
@@ -7605,6 +7598,15 @@ body.light-mode .card.reference-info {
                     saveSt();
                     box.innerHTML = card(h);
                     return;
+                }
+                if (st.kind === 'k2') { // ✅ 패치 143 (대표님 12-17): 통화한 고객은 시트에 없음 → 단지·날짜 목록 없이 번호만. 통화 기록에서 번호 복사 → 단추 한 번
+                    h += '<div class="adm-step">② 통화한 고객 번호 <small>통화 기록에서 번호 복사 → 아래 단추</small></div>'
+                        + '<button type="button" class="adm-next" data-act="paste-go">📋 복사한 번호로 바로 보내기</button>'
+                        + '<div class="adm-dates"><input class="adm-sel" data-f="direct" inputmode="tel" placeholder="또는 번호 직접 입력"><button type="button" class="adm-send" data-act="direct">📩 보내기</button></div>'
+                        + ('contacts' in navigator && 'ContactsManager' in window ? '<button type="button" class="adm-re" data-act="pick" style="width:100%;">👤 연락처에서 고르기</button>' : '')
+                        + '<pre style="white-space:pre-wrap;font:inherit;font-size:12.5px;line-height:1.5;margin:8px 0;padding:10px;border-radius:10px;background:var(--a-sunken,#0F1726);max-height:260px;overflow:auto;">' + E(MSG.k2) + '</pre>'
+                        + '<button type="button" class="adm-re" data-act="copy1" style="width:100%;min-height:44px;">📋 번호 없이 문자 복사 (카톡·문자에 붙여넣기)</button>';
+                    saveSt(); box.innerHTML = card(h); return;
                 }
                 if (st.kind === 'k15') { // ✅ 패치 103: 번호 넣어 보내기 / 번호 없이 복사 (서비스 안내와 같은 방식)
                     h += '<div class="adm-step">② 문의 고객 번호 <small>비워 두면 문구만 복사</small></div>'
@@ -7692,10 +7694,10 @@ body.light-mode .card.reference-info {
                         + '<small class="warn">' + E(tags.join(' · ')) + '</small></div></div>';
                     h += '<div class="adm-step">⚠️ 앞으로 7일 예약 중 빠진 것 <small>' + V.soon.length + '세대</small></div>'
                         + (V.soon.map(r => chk(r, V.issues(r))).join('') || '<div class="adm-msg">빠진 것 없어요 👍</div>');
-                    h += '<div class="adm-step">📄 보고서 못 받은 고객 <small>지난 30일 · 어제까지</small></div>';
-                    if (!data.reports) h += '<div class="adm-msg">⏳ 드라이브에서 보고서 확인 중...</div>';
-                    else if (data.reports.err) h += '<div class="adm-msg adm-err">' + E(data.reports.err) + '</div>';
-                    else h += V.noRep.map(x => chk(x.r, [x.tag])).join('') || '<div class="adm-msg">모두 보고서가 올라가 있어요 👍</div>';
+                    h += '<div class="adm-step">💳 예약금이 아직 없는 예약 <small>8일 뒤부터 · ' + V.noDep.length + '세대</small></div>' // ✅ 패치 143
+                        + (V.noDep.map(r => chk(r, ['예약금 없음'])).join('') || '<div class="adm-msg">없어요 👍</div>');
+                    h += '<div class="adm-step">🧾 점검은 끝났는데 금액이 빈 세대 <small>지난 60일 · 미입금 목록에 안 나와요</small></div>'
+                        + (V.noTot.map(r => chk(r, ['금액 없음 · 결재확인 안 됨' + (r.boss ? ' · 소장 ' + r.boss : '')])).join('') || '<div class="adm-msg">없어요 👍</div>');
                     saveSt();
                     box.innerHTML = card(h);
                     return;
@@ -8040,6 +8042,15 @@ body.light-mode .card.reference-info {
                         ds.sort(); v.d1 = ds[0] || ''; v.d2 = ds[1] || ''; lsSet(K6_KEY, k6in); render(); return;
                     }
                     if (a === 'unsent') { const r = cur[+b.getAttribute('data-i')]; if (r && confirm('보냄 표시를 지울까요?')) { delete sent[sentKey(r)]; lsSet(SENT_KEY, sent); render(); } return; }
+                    if (a === 'paste-go') { // ✅ 패치 143: 복사해 둔 번호 → 바로 문자앱 (받는 사람은 문자앱에서 한 번 더 보임)
+                        const inp = box.querySelector('[data-f="direct"]');
+                        (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject()).then(t => {
+                            const ph = phonesOf(t); if (!ph.length) throw 0;
+                            inp.value = fmtPh(ph[0]);
+                            window._admGo('sms:' + ph[0] + (window.IS_IOS_DEVICE ? '&' : '?') + 'body=' + encodeURIComponent(MSG.k2.replace(/&/g, '＆')));
+                        }).catch(() => { inp.focus(); showToast('복사한 번호를 못 읽었어요. 번호 칸을 길게 눌러 붙여넣기 하세요', 'warning'); });
+                        return;
+                    }
                     if (a === 'paste' || a === 'pick') {
                         const inp = box.querySelector('[data-f="direct"]');
                         const put = t => { const ph = phonesOf(t); if (!ph.length) throw 0; inp.value = ph.map(fmtPh).join(', '); };
@@ -8064,8 +8075,8 @@ body.light-mode .card.reference-info {
                         return;
                     }
                     if (a === 'copy1' || (a === 'direct' && (st.kind === 'k1' || st.kind === 'k15') && !phonesOf((box.querySelector('[data-f="direct"]') || {}).value).length)) { // ✅ 패치 98: 번호 없으면 복사
-                        const text = st.kind === 'k15' ? MSG.k15 : st.kind === 'k10' ? msgK10({ site: '' }) : msgK1(); // ✅ 패치 111: k10 = 이름·동호수 없는 공통 문구
-                        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('📋 ' + (st.kind === 'k15' ? '예약 마감 안내' : st.kind === 'k10' ? '하자접수 완료 안내' : '서비스 안내') + '를 복사했어요. 카톡·문자에 붙여넣기 하세요'), () => alert(text));
+                        const text = st.kind === 'k2' ? MSG.k2 : st.kind === 'k15' ? MSG.k15 : st.kind === 'k10' ? msgK10({ site: '' }) : msgK1(); // ✅ 패치 111: k10 = 이름·동호수 없는 공통 문구
+                        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('📋 ' + (st.kind === 'k2' ? '예약금 요청' : st.kind === 'k15' ? '예약 마감 안내' : st.kind === 'k10' ? '하자접수 완료 안내' : '서비스 안내') + '를 복사했어요. 카톡·문자에 붙여넣기 하세요'), () => alert(text));
                         else alert(text);
                         return;
                     }
@@ -17626,7 +17637,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '752506c54fb5'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '90723153655a'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
