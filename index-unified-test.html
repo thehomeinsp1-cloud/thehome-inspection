@@ -6726,7 +6726,7 @@ body.light-mode .card.reference-info {
                 const s1 = String(st.site || '').trim(), M1 = s1 ? MSG.k1.replace('문의 감사합니다 😊', () => s1 + ' 점검 문의 감사합니다 😊') : MSG.k1; // ✅ 패치 144
                 if (!p) return M1;
                 const S = '1h34gEhhAf7aqlyms4pmPWUR1qFoTF4Zt/view\n'; // ✅ 패치 92: 보고서 샘플 링크 바로 아래
-                return M1.replace(S, S + '\n' + L(['💰 점검 가격 안내' + (p.name ? ' (' + p.name + ')' : ''), shortUrl(p.link)].concat(p.add ? [p.add] : [])) + '\n');
+                return M1.replace(S, S + '\n' + L(['💰 점검 가격 안내' + (p.name ? ' (' + p.name + ')' : ''), shortUrl(p.link) + (s1 && !p.name ? '#n=' + encodeURIComponent(s1).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase()) : '')].concat(p.add ? [p.add] : [])) + '\n');
             }
             // ✅ 패치 93: 📥 홈페이지 신청 — '홈페이지)사전점검예정단지 작성' 시트의 사후점검예약·빠른예약 (읽기만, 상태 칸은 홈페이지 예약 시간 계산에 쓰여 건드리지 않음)
             const HPURL = 'https://sheets.googleapis.com/v4/spreadsheets/' + HP_SHEET;
@@ -17661,7 +17661,7 @@ body.light-mode .card.reference-info {
     }
     
     // ✅ 패치 69: 새 배포 확인 — 이 화면의 판 번호(APP_BUILD) vs 사이트의 version.json(정식)·version-test.json(테스트)
-    const APP_BUILD = '91e3fb4a0926'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
+    const APP_BUILD = '82bffb9805f9'; // merge.js·build-test.js 가 내용 해시로 채움 (채워지지 않은 개발용 파일은 확인 안 함)
     (function() {
         const url = /index-unified-test\.html$/.test(location.pathname) ? 'version-test.json' : 'version.json';
         let busy = false;
